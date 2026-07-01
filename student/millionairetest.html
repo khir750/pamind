@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Who Wants to Be a Millionaire — Pengajian Am STPM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Manrope:wght@400;500;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #050010;
+      --bg-mid: #1a0a3e;
+      --bg-bright: #4a1c8a;
+      --gold: #ffc94a;
+      --gold-bright: #ffe27a;
+      --gold-deep: #b8860b;
+      --cyan-glow: #4dc3ff;
+      --magenta: #d633ff;
+      --correct: #1ee07a;
+      --wrong: #ff3b3b;
+      --selected: #ff9a1f;
+      --text: #ffffff;
+      --muted: #b8c4e8;
+      --panel: rgba(10, 0, 40, 0.8);
+      --border: rgba(255, 201, 74, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: 'Manrope', sans-serif;
+      color: var(--text);
+      /* Background applied DIRECTLY to body so it always shows, no matter what */
+      background:
+        radial-gradient(ellipse 50% 30% at 50% 20%, rgba(255, 201, 74, 0.3) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 50% 50%, rgba(74, 28, 138, 0.9) 0%, transparent 70%),
+        linear-gradient(180deg, #1a0a3e 0%, #050010 100%);
+      background-color: #1a0a3e;
+      overflow: hidden;
+    }
+
+    /* ============ STAGE BACKGROUND LAYERS ============ */
+    /* All layers use POSITIVE z-index, sit BELOW main content (z-index: 10+) */
+    .stage-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 50% 30% at 50% 20%, rgba(255, 201, 74, 0.3) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 50% 50%, rgba(74, 28, 138, 0.9) 0%, transparent 70%),
+        linear-gradient(180deg, #1a0a3e 0%, #050010 100%);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .back-wall {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 65%;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 800px;
+    }
+
+    .back-wall-inner {
+      position: absolute;
+      inset: 0;
+      transform: rotateX(8deg);
+      transform-origin: bottom center;
+    }
+
+    .light-bar {
+      position: absolute;
+      top: 5%;
+      width: 4px;
+      height: 90%;
+      background: linear-gradient(180deg,
+          transparent 0%,
+          var(--cyan-glow) 20%,
+          var(--magenta) 50%,
+          var(--cyan-glow) 80%,
+          transparent 100%);
+      border-radius: 2px;
+      box-shadow: 0 0 12px var(--cyan-glow), 0 0 24px rgba(77, 195, 255, 0.5);
+      opacity: 0.85;
+      animation: barPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes barPulse {
+
+      0%,
+      100% {
+        opacity: 0.5;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .stage-floor {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 45vh;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 60% 70% at 50% 0%, rgba(74, 28, 138, 0.7) 0%, transparent 60%),
+        linear-gradient(180deg, transparent 0%, rgba(5, 0, 16, 0.95) 100%);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .stage-floor::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 201, 74, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 201, 74, 0.12) 1px, transparent 1px);
+      background-size: 80px 80px;
+      transform: perspective(400px) rotateX(65deg);
+      transform-origin: bottom;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, transparent 70%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+    }
+
+    .stage-floor::after {
+      content: '';
+      position: absolute;
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 40%;
+      background: radial-gradient(ellipse at center, rgba(255, 201, 74, 0.25) 0%, transparent 70%);
+      filter: blur(20px);
+    }
+
+    .arena-rings {
+      position: fixed;
+      bottom: -50vmax;
+      left: 50%;
+      width: 150vmax;
+      height: 150vmax;
+      transform: translateX(-50%);
+      z-index: 3;
+      background: repeating-radial-gradient(circle at center bottom,
+          transparent 0,
+          transparent 50px,
+          rgba(77, 195, 255, 0.08) 50px,
+          rgba(77, 195, 255, 0.08) 52px,
+          transparent 52px,
+          transparent 100px,
+          rgba(214, 51, 255, 0.06) 100px,
+          rgba(214, 51, 255, 0.06) 103px);
+      pointer-events: none;
+      animation: ringSweep 8s ease-in-out infinite;
+    }
+
+    @keyframes ringSweep {
+
+      0%,
+      100% {
+        opacity: 0.7;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .spotlights {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .beam {
+      position: absolute;
+      top: -10%;
+      width: 200px;
+      height: 100vh;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+      transform-origin: top center;
+      filter: blur(25px);
+    }
+
+    .beam-1 {
+      left: 20%;
+      animation: sway1 7s ease-in-out infinite;
+    }
+
+    .beam-2 {
+      left: 50%;
+      transform: translateX(-50%);
+      animation: sway2 9s ease-in-out infinite;
+      opacity: 0.7;
+    }
+
+    .beam-3 {
+      right: 20%;
+      animation: sway3 8s ease-in-out infinite;
+    }
+
+    @keyframes sway1 {
+
+      0%,
+      100% {
+        transform: rotate(10deg);
+        opacity: 0.7;
+      }
+
+      50% {
+        transform: rotate(18deg);
+        opacity: 0.3;
+      }
+    }
+
+    @keyframes sway2 {
+
+      0%,
+      100% {
+        transform: translateX(-50%) rotate(-3deg);
+        opacity: 0.5;
+      }
+
+      50% {
+        transform: translateX(-50%) rotate(3deg);
+        opacity: 0.8;
+      }
+    }
+
+    @keyframes sway3 {
+
+      0%,
+      100% {
+        transform: rotate(-10deg);
+        opacity: 0.6;
+      }
+
+      50% {
+        transform: rotate(-18deg);
+        opacity: 0.3;
+      }
+    }
+
+    /* ============ CHARACTERS LAYER ============ */
+    .characters {
+      position: fixed;
+      bottom: 28vh;
+      left: 0;
+      right: 0;
+      height: 45vh;
+      z-index: 5;
+      pointer-events: none;
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .character {
+      position: absolute;
+      bottom: 0;
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), filter 0.6s ease;
+      width: 240px;
+      height: 340px;
+    }
+
+    .character-contestant {
+      left: 3%;
+    }
+
+    .character-host {
+      right: 22%;
+    }
+
+    .characters.zoom-contestant {
+      transform: translateX(15%) scale(1.35);
+    }
+
+    .characters.zoom-contestant .character-host {
+      filter: blur(3px) brightness(0.5);
+    }
+
+    .characters.zoom-host {
+      transform: translateX(-15%) scale(1.35);
+    }
+
+    .characters.zoom-host .character-contestant {
+      filter: blur(3px) brightness(0.5);
+    }
+
+    .characters.zoom-out {
+      transform: scale(1);
+    }
+
+    .character-contestant.thinking .think-bubble {
+      opacity: 1;
+    }
+
+    .think-bubble {
+      position: absolute;
+      top: -10px;
+      left: 60%;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      font-size: 32px;
+      filter: drop-shadow(0 0 8px rgba(255, 201, 74, 0.6));
+      animation: thinkFloat 2s ease-in-out infinite;
+    }
+
+    @keyframes thinkFloat {
+
+      0%,
+      100% {
+        transform: translateY(-10px) scale(1);
+      }
+
+      50% {
+        transform: translateY(-18px) scale(1.1);
+      }
+    }
+
+    .host-mouth {
+      transform-origin: center;
+      transform-box: fill-box;
+      transition: transform 0.08s ease;
+    }
+
+    .character-host.talking .host-mouth {
+      animation: mouthTalk 0.25s ease infinite alternate;
+    }
+
+    @keyframes mouthTalk {
+      0% {
+        transform: scaleY(0.3);
+      }
+
+      100% {
+        transform: scaleY(1.3);
+      }
+    }
+
+    .speech-bubble {
+      position: absolute;
+      top: 10px;
+      right: 70%;
+      background: white;
+      color: #1a0a3e;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateX(20px) scale(0.8);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      right: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-left: 12px solid white;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+    }
+
+    /* ============ LAYOUT ============ */
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 100%;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* ============ HEADER ============ */
+    .header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(18px, 2.4vw, 28px);
+      letter-spacing: 3px;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 50%, var(--gold-deep) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.1;
+      filter: drop-shadow(0 0 20px rgba(255, 201, 74, 0.4));
+    }
+
+    .subtitle {
+      font-size: 10px;
+      letter-spacing: 6px;
+      color: var(--cyan-glow);
+      margin-top: 4px;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    /* ============ QUESTION AREA ============ */
+    .question-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 16px;
+      min-height: 0;
+      padding-bottom: 10px;
+    }
+
+    .question-box {
+      width: 100%;
+      max-width: 860px;
+      background: linear-gradient(180deg, rgba(10, 5, 60, 0.95), rgba(5, 0, 30, 0.98));
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 20px 32px;
+      text-align: center;
+      position: relative;
+      box-shadow:
+        0 0 60px rgba(255, 201, 74, 0.25),
+        0 0 120px rgba(74, 28, 138, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+    }
+
+    .question-box::before,
+    .question-box::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: radial-gradient(circle, var(--gold-bright), var(--gold));
+      border-radius: 50%;
+      box-shadow: 0 0 16px var(--gold), 0 0 30px var(--gold);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .question-box::before {
+      left: -7px;
+    }
+
+    .question-box::after {
+      right: -7px;
+    }
+
+    .question-label {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      color: var(--gold);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      text-shadow: 0 0 10px var(--gold);
+    }
+
+    .question-text {
+      font-size: clamp(15px, 1.7vw, 20px);
+      font-weight: 500;
+      line-height: 1.5;
+      color: white;
+    }
+
+    /* ============ TIMER ============ */
+    .timer-circle {
+      position: absolute;
+      top: -22px;
+      right: -22px;
+      width: 64px;
+      height: 64px;
+      z-index: 5;
+    }
+
+    .timer-circle svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .timer-bg-ring {
+      fill: rgba(5, 0, 16, 0.95);
+      stroke: rgba(255, 201, 74, 0.3);
+      stroke-width: 4;
+    }
+
+    .timer-progress-ring {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 4;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+      filter: drop-shadow(0 0 6px var(--gold));
+    }
+
+    .timer-progress-ring.warning {
+      stroke: #ff9a1f;
+      filter: drop-shadow(0 0 8px #ff9a1f);
+    }
+
+    .timer-progress-ring.danger {
+      stroke: var(--wrong);
+      filter: drop-shadow(0 0 10px var(--wrong));
+      animation: timerPulse 0.5s ease-in-out infinite;
+    }
+
+    @keyframes timerPulse {
+
+      0%,
+      100% {
+        filter: drop-shadow(0 0 10px var(--wrong));
+      }
+
+      50% {
+        filter: drop-shadow(0 0 20px var(--wrong));
+      }
+    }
+
+    .timer-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: 22px;
+      color: var(--gold);
+      text-shadow: 0 0 8px var(--gold);
+    }
+
+    .timer-text.warning {
+      color: #ff9a1f;
+      text-shadow: 0 0 8px #ff9a1f;
+    }
+
+    .timer-text.danger {
+      color: var(--wrong);
+      text-shadow: 0 0 10px var(--wrong);
+      animation: timerPulse 0.5s ease-in-out infinite;
+    }
+
+    .timer-circle.paused .timer-progress-ring {
+      stroke: var(--muted);
+      filter: none;
+      animation: none;
+    }
+
+    .timer-circle.paused .timer-text {
+      color: var(--muted);
+      text-shadow: none;
+      animation: none;
+    }
+
+    /* ============ OPTIONS ============ */
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 28px;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 22px;
+      background: linear-gradient(180deg, rgba(10, 5, 60, 0.95), rgba(5, 0, 30, 0.98));
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      color: white;
+      text-align: left;
+      box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .option:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(74, 28, 138, 0.95), rgba(40, 15, 80, 0.95));
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255, 201, 74, 0.4), 0 0 20px rgba(77, 195, 255, 0.3);
+    }
+
+    .option:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .option.eliminated {
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .option.selected {
+      background: linear-gradient(180deg, var(--selected), #cc6d00) !important;
+      border-color: var(--gold-bright);
+      animation: pulseSelected 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseSelected {
+      from {
+        box-shadow: 0 0 15px var(--selected);
+      }
+
+      to {
+        box-shadow: 0 0 35px var(--selected), 0 0 60px rgba(255, 154, 31, 0.6);
+      }
+    }
+
+    .option.correct {
+      background: linear-gradient(180deg, var(--correct), #0a8a4a) !important;
+      border-color: #0fff8c !important;
+      animation: flashGreen 0.5s ease 3;
+    }
+
+    .option.wrong {
+      background: linear-gradient(180deg, var(--wrong), #8a0a0a) !important;
+      border-color: #ff7070 !important;
+    }
+
+    @keyframes flashGreen {
+
+      0%,
+      100% {
+        box-shadow: 0 0 25px var(--correct);
+      }
+
+      50% {
+        box-shadow: 0 0 60px var(--correct), 0 0 100px var(--correct);
+      }
+    }
+
+    .option-letter {
+      color: var(--gold);
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 17px;
+      flex-shrink: 0;
+      text-shadow: 0 0 8px var(--gold);
+    }
+
+    .option.correct .option-letter,
+    .option.wrong .option-letter,
+    .option.selected .option-letter {
+      color: white;
+      text-shadow: none;
+    }
+
+    /* ============ LIFELINES ============ */
+    .lifelines {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    .lifeline {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle at 30% 30%, rgba(74, 28, 138, 0.95), var(--bg-deep));
+      color: var(--gold);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      transition: all 0.2s;
+      font-family: 'Manrope', sans-serif;
+      position: relative;
+      box-shadow: 0 0 20px rgba(255, 201, 74, 0.3), inset 0 0 15px rgba(255, 201, 74, 0.1);
+    }
+
+    .lifeline:hover:not(.used):not(:disabled) {
+      transform: scale(1.1);
+      box-shadow: 0 0 30px var(--gold), 0 0 50px rgba(255, 201, 74, 0.4);
+    }
+
+    .lifeline.used {
+      cursor: not-allowed;
+      opacity: 0.4;
+      filter: grayscale(0.7);
+    }
+
+    .lifeline.used::after {
+      content: '✕';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--wrong);
+      font-size: 50px;
+      font-weight: 900;
+      text-shadow: 0 0 8px black;
+    }
+
+    .lifeline-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .lifeline-label {
+      font-size: 9px;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    /* ============ MONEY LADDER ============ */
+    .ladder {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 10px;
+      overflow-y: auto;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 40px rgba(74, 28, 138, 0.5);
+    }
+
+    .ladder-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      text-align: center;
+      color: var(--gold);
+      letter-spacing: 3px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      text-shadow: 0 0 8px var(--gold);
+    }
+
+    .ladder-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+    }
+
+    .ladder-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      color: var(--muted);
+      transition: all 0.4s ease;
+    }
+
+    .ladder-item.active {
+      background: linear-gradient(90deg, transparent, var(--selected), transparent);
+      color: white;
+      transform: scale(1.05);
+      box-shadow: 0 0 25px var(--selected);
+    }
+
+    .ladder-item.passed {
+      color: var(--gold-bright);
+    }
+
+    .ladder-item.passed::after {
+      content: ' ✓';
+      color: var(--correct);
+      font-weight: 900;
+    }
+
+    .ladder-item.checkpoint {
+      color: white;
+      font-weight: 700;
+    }
+
+    .ladder-item.checkpoint .ladder-amount::before {
+      content: '★ ';
+      color: var(--gold);
+    }
+
+    .ladder-step {
+      font-weight: 700;
+      width: 24px;
+    }
+
+    .ladder-amount {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* ============ OVERLAYS ============ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 0, 16, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(28px, 5vw, 56px);
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 16px;
+      line-height: 1.1;
+      filter: drop-shadow(0 0 30px rgba(255, 201, 74, 0.5));
+    }
+
+    .overlay p {
+      font-size: 17px;
+      color: var(--text);
+      max-width: 600px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .overlay .small {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+      color: var(--bg-deep);
+      border: none;
+      padding: 14px 40px;
+      border-radius: 999px;
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 30px rgba(255, 201, 74, 0.5);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 40px rgba(255, 201, 74, 0.8);
+    }
+
+    .prize-display {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(40px, 7vw, 80px);
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 16px 0 24px;
+      filter: drop-shadow(0 0 20px var(--gold));
+    }
+
+    /* ============ MODAL ============ */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal.hidden {
+      display: none;
+    }
+
+    .modal-content {
+      background: linear-gradient(180deg, var(--bg-bright), var(--bg-mid));
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 80px rgba(255, 201, 74, 0.4);
+      animation: slideIn 0.4s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-size: 20px;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+      text-shadow: 0 0 12px var(--gold);
+    }
+
+    .modal-body {
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .audience-chart {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      height: 180px;
+      margin: 20px 0 12px;
+      gap: 14px;
+    }
+
+    .audience-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .audience-percent {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .audience-bar {
+      width: 100%;
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+      border-radius: 6px 6px 0 0;
+      transition: height 1s ease;
+      min-height: 4px;
+      box-shadow: 0 0 20px rgba(255, 201, 74, 0.6);
+    }
+
+    .audience-letter {
+      color: var(--text);
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .friend-quote {
+      font-style: italic;
+      background: rgba(255, 201, 74, 0.1);
+      padding: 16px;
+      border-left: 3px solid var(--gold);
+      border-radius: 4px;
+      margin: 12px 0;
+      text-align: left;
+    }
+
+    .friend-quote::before {
+      content: '"';
+      font-size: 32px;
+      color: var(--gold);
+      line-height: 0;
+      vertical-align: -10px;
+    }
+
+    .friend-quote::after {
+      content: '"';
+      font-size: 32px;
+      color: var(--gold);
+      line-height: 0;
+      vertical-align: -20px;
+    }
+
+    .timer {
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      color: var(--wrong);
+      margin-top: 8px;
+    }
+
+    .modal-close {
+      margin-top: 20px;
+    }
+
+    /* ============ CONFIRM STRIP ============ */
+    .confirm-strip {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 13px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--gold);
+      color: var(--bg-deep);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+      color: var(--bg-deep);
+      border: none;
+      padding: 10px 28px;
+      border-radius: 999px;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      font-size: 13px;
+      box-shadow: 0 4px 20px rgba(255, 201, 74, 0.5);
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.05);
+    }
+
+    .host-message {
+      color: var(--gold-bright);
+      font-style: italic;
+      font-size: 14px;
+      text-align: center;
+      margin-top: 4px;
+      min-height: 20px;
+      text-shadow: 0 0 10px rgba(255, 201, 74, 0.3);
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .control-btn {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .control-btn:hover {
+      background: var(--gold);
+      color: var(--bg-deep);
+    }
+
+    /* ============ MOBILE ============ */
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        padding: 12px;
+        gap: 12px;
+      }
+
+      .characters {
+        display: none;
+      }
+
+      .ladder {
+        max-height: 180px;
+      }
+
+      .options {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .lifelines {
+        gap: 12px;
+      }
+
+      .lifeline {
+        width: 56px;
+        height: 56px;
+      }
+
+      .lifeline-icon {
+        font-size: 16px;
+      }
+
+      .ladder-list {
+        flex-direction: row-reverse;
+        overflow-x: auto;
+      }
+
+      .ladder-item {
+        white-space: nowrap;
+        min-width: 130px;
+      }
+
+      .top-controls {
+        top: 8px;
+        right: 8px;
+      }
+
+      .control-btn {
+        padding: 5px 10px;
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============ AUDIO ELEMENTS ============
+     PUT YOUR MP3 FILES IN THE SAME FOLDER AS THIS HTML FILE.
+     See README at bottom of file or chat instructions for filenames. -->
+
+  <audio id="audio-question" src="question.mp3" preload="auto"></audio>
+  <audio id="audio-correct" src="correct.mp3" preload="auto"></audio>
+  <audio id="audio-wrong" src="wrong.mp3" preload="auto"></audio>
+  <audio id="audio-final" src="final-answer.mp3" preload="auto"></audio>
+  <audio id="audio-win" src="win.mp3" preload="auto"></audio>
+
+  <!-- STAGE BACKGROUND LAYERS -->
+  <div class="stage-bg"></div>
+  <div class="back-wall">
+    <div class="back-wall-inner" id="backWall"></div>
+  </div>
+  <div class="arena-rings"></div>
+  <div class="stage-floor"></div>
+  <div class="spotlights">
+    <div class="beam beam-1"></div>
+    <div class="beam beam-2"></div>
+    <div class="beam beam-3"></div>
+  </div>
+
+  <!-- CHARACTERS -->
+  <div class="characters zoom-out" id="characters">
+    <!-- CONTESTANT (left) -->
+    <div class="character character-contestant" id="contestant">
+      <div class="think-bubble">💭</div>
+      <svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 50 280 L 50 180 Q 50 150 75 145 L 125 145 Q 150 150 150 180 L 150 280 Z" fill="#4a90e2"
+          stroke="#1a4a8a" stroke-width="2" />
+        <rect x="90" y="130" width="20" height="20" fill="#d4a574" />
+        <ellipse cx="100" cy="100" rx="38" ry="42" fill="#e8b88c" stroke="#a07050" stroke-width="1.5" />
+        <path d="M 65 85 Q 60 50 100 48 Q 140 50 135 85 Q 135 75 125 72 Q 100 65 75 72 Q 65 75 65 85 Z"
+          fill="#3a2618" />
+        <ellipse cx="87" cy="100" rx="3.5" ry="4.5" fill="#2a1a08" />
+        <ellipse cx="113" cy="100" rx="3.5" ry="4.5" fill="#2a1a08" />
+        <path d="M 80 92 Q 87 89 94 92" stroke="#2a1a08" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M 106 92 Q 113 89 120 92" stroke="#2a1a08" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M 100 105 L 96 118 Q 100 122 104 118 Z" fill="#d4a07a" opacity="0.6" />
+        <path d="M 92 128 Q 100 132 108 128" stroke="#8a3a3a" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M 50 200 Q 30 210 25 230 L 35 240 Q 50 225 60 220 Z" fill="#4a90e2" stroke="#1a4a8a"
+          stroke-width="2" />
+        <path d="M 150 200 Q 170 210 175 230 L 165 240 Q 150 225 140 220 Z" fill="#4a90e2" stroke="#1a4a8a"
+          stroke-width="2" />
+      </svg>
+    </div>
+
+    <!-- HOST (right) -->
+    <div class="character character-host" id="host">
+      <div class="speech-bubble" id="speechBubble">Is that your final answer?</div>
+      <svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 50 280 L 50 175 Q 50 145 75 142 L 125 142 Q 150 145 150 175 L 150 280 Z" fill="#1a1a2e" stroke="#000"
+          stroke-width="2" />
+        <path d="M 85 145 L 100 175 L 115 145 L 110 142 L 100 165 L 90 142 Z" fill="white" />
+        <path d="M 95 165 L 105 165 L 108 200 L 102 215 L 96 200 Z" fill="#c41e3a" />
+        <rect x="90" y="128" width="20" height="18" fill="#e0a878" />
+        <ellipse cx="100" cy="98" rx="38" ry="42" fill="#f0c098" stroke="#a07050" stroke-width="1.5" />
+        <path d="M 65 82 Q 62 55 100 50 Q 138 55 135 82 Q 130 70 100 68 Q 80 70 65 82 Z" fill="#5a3a20" />
+        <ellipse cx="87" cy="98" rx="3" ry="4" fill="#2a1a08" />
+        <ellipse cx="113" cy="98" rx="3" ry="4" fill="#2a1a08" />
+        <path d="M 80 90 Q 87 87 94 90" stroke="#3a2010" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M 106 90 Q 113 87 120 90" stroke="#3a2010" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M 100 103 L 96 117 Q 100 121 104 117 Z" fill="#d8a878" opacity="0.7" />
+        <ellipse class="host-mouth" cx="100" cy="125" rx="8" ry="3" fill="#3a1010" stroke="#1a0a0a" stroke-width="1" />
+        <path d="M 50 200 Q 28 215 22 240 L 32 248 Q 50 230 60 222 Z" fill="#1a1a2e" stroke="#000" stroke-width="2" />
+        <path d="M 150 200 Q 172 215 178 240 L 168 248 Q 150 230 140 222 Z" fill="#1a1a2e" stroke="#000"
+          stroke-width="2" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="intro" class="overlay">
+    <h1>Who Wants to Be<br />a Millionaire?</h1>
+    <p style="color: var(--gold); font-family: 'Cinzel', serif; letter-spacing: 4px; font-size: 14px;">PENGAJIAN AM STPM
+      EDITION</p>
+    <p style="margin-top: 24px;">10 questions. 3 lifelines. One shot at <strong>RM 1,000,000</strong>.</p>
+    <p class="small">Safety nets at Question 5 (RM 16,000) and Question 10 (RM 1,000,000). Questions are randomly picked
+      from a large pool — every game is different. You can <em>walk away</em> anytime to lock in your winnings.</p>
+    <button class="btn" onclick="startGame()">START GAME</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="endScreen" class="overlay hidden">
+    <h1 id="endTitle">Congratulations!</h1>
+    <p id="endMessage">You won...</p>
+    <div class="prize-display" id="endPrize">RM 0</div>
+    <p class="small" id="endStats"></p>
+    <button class="btn" onclick="restartGame()">PLAY AGAIN</button>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <button class="btn-primary modal-close" onclick="closeModal()">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- TOP CONTROLS -->
+  <div class="top-controls">
+    <button id="muteBtn" class="control-btn" onclick="toggleMute()">🔊 SOUND</button>
+    <button id="walkAwayBtn" class="control-btn" onclick="walkAway()" style="display:none;">WALK AWAY</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="app">
+    <div class="stage">
+      <div class="header">
+        <div class="title">WHO WANTS TO BE A MILLIONAIRE</div>
+        <div class="subtitle">Pengajian Am STPM</div>
+      </div>
+
+      <div class="question-area">
+        <div class="question-box">
+          <div class="timer-circle" id="timerCircle">
+            <svg viewBox="0 0 64 64">
+              <circle class="timer-bg-ring" cx="32" cy="32" r="28" />
+              <circle class="timer-progress-ring" id="timerProgress" cx="32" cy="32" r="28" stroke-dasharray="175.93"
+                stroke-dashoffset="0" />
+            </svg>
+            <div class="timer-text" id="timerText">30</div>
+          </div>
+          <div class="question-label" id="qLabel">QUESTION 1</div>
+          <div class="question-text" id="qText">Loading...</div>
+        </div>
+
+        <div class="options" id="options"></div>
+
+        <div id="confirmStrip" class="confirm-strip" style="display:none;">
+          <button class="btn-secondary" onclick="cancelSelection()">CHANGE</button>
+          <button class="btn-primary" onclick="lockAnswer()">FINAL ANSWER</button>
+        </div>
+
+        <div class="host-message" id="hostMsg"></div>
+      </div>
+
+      <div class="lifelines">
+        <button class="lifeline" id="lifeline-5050" onclick="useLifeline('5050')" title="50:50">
+          <span class="lifeline-icon">50:50</span>
+          <span class="lifeline-label">FIFTY-FIFTY</span>
+        </button>
+        <button class="lifeline" id="lifeline-audience" onclick="useLifeline('audience')" title="Ask Audience">
+          <span class="lifeline-icon">👥</span>
+          <span class="lifeline-label">AUDIENCE</span>
+        </button>
+        <button class="lifeline" id="lifeline-friend" onclick="useLifeline('friend')" title="Phone a Friend">
+          <span class="lifeline-icon">📞</span>
+          <span class="lifeline-label">PHONE FRIEND</span>
+        </button>
+      </div>
+    </div>
+
+    <aside class="ladder">
+      <div class="ladder-title">PRIZE LADDER</div>
+      <ul class="ladder-list" id="ladder"></ul>
+    </aside>
+  </div>
+
+  <script>
+    // ============ BACK WALL LIGHT BARS ============
+    (function buildBackWall() {
+      const wall = document.getElementById('backWall');
+      const count = 40;
+      for (let i = 0; i < count; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'light-bar';
+        bar.style.left = (i / count * 100) + '%';
+        bar.style.animationDelay = (i * 0.1) + 's';
+        const dist = Math.abs(i - count / 2) / (count / 2);
+        bar.style.transform = `translateZ(${-dist * 80}px)`;
+        bar.style.opacity = (1 - dist * 0.3);
+        wall.appendChild(bar);
+      }
+    })();
+
+    // ============ QUESTION POOL (5 tiers, picks shuffled each game) ============
+    const QUESTION_POOL = {
+      tier1: [
+        {
+          question: "Berapakah bilangan negeri di Malaysia?",
+          options: { A: "11 negeri", B: "12 negeri", C: "13 negeri", D: "14 negeri" },
+          correct: "C",
+          friendHint: "Semenanjung 11, tambah Sabah dan Sarawak. Jawapan C, 100% yakin."
+        },
+        {
+          question: "Apakah bahasa kebangsaan Malaysia menurut Perkara 152 Perlembagaan?",
+          options: { A: "Bahasa Inggeris", B: "Bahasa Melayu", C: "Bahasa Mandarin", D: "Bahasa Tamil" },
+          correct: "B",
+          friendHint: "Perkara 152 — Bahasa Melayu sebagai bahasa kebangsaan. Jawapan B."
+        },
+        {
+          question: "Pada tarikh manakah Tanah Melayu mencapai kemerdekaan?",
+          options: { A: "16 September 1963", B: "31 Ogos 1957", C: "31 Ogos 1963", D: "1 Januari 1957" },
+          correct: "B",
+          friendHint: "Hari Kemerdekaan — 31 Ogos 1957. Jawapan B."
+        },
+        {
+          question: "Siapakah Perdana Menteri pertama Malaysia?",
+          options: { A: "Tun Abdul Razak", B: "Tunku Abdul Rahman", C: "Tun Hussein Onn", D: "Tun Dr. Mahathir" },
+          correct: "B",
+          friendHint: "Bapa Kemerdekaan — Tunku Abdul Rahman. Jawapan B."
+        },
+        {
+          question: "Apakah agama Persekutuan menurut Perlembagaan Malaysia?",
+          options: { A: "Islam", B: "Buddha", C: "Kristian", D: "Hindu" },
+          correct: "A",
+          friendHint: "Perkara 3 — Islam sebagai agama Persekutuan. Jawapan A."
+        },
+        {
+          question: "Berapakah bilangan jalur pada Jalur Gemilang?",
+          options: { A: "13 jalur", B: "14 jalur", C: "12 jalur", D: "11 jalur" },
+          correct: "B",
+          friendHint: "14 jalur — 13 negeri + Persekutuan. Jawapan B."
+        }
+      ],
+      tier2: [
+        {
+          question: "Yang di-Pertuan Agong dipilih oleh institusi yang manakah?",
+          options: { A: "Parlimen Malaysia", B: "Dewan Rakyat", C: "Majlis Raja-Raja", D: "Kabinet" },
+          correct: "C",
+          friendHint: "Majlis Raja-Raja yang melantik Agong. Jawapan C."
+        },
+        {
+          question: "Berapakah tempoh pemerintahan Yang di-Pertuan Agong?",
+          options: { A: "3 tahun", B: "4 tahun", C: "5 tahun", D: "7 tahun" },
+          correct: "C",
+          friendHint: "Tempoh Agong ialah 5 tahun. Jawapan C."
+        },
+        {
+          question: "Berapakah bilangan prinsip Rukun Negara?",
+          options: { A: "4 prinsip", B: "5 prinsip", C: "6 prinsip", D: "7 prinsip" },
+          correct: "B",
+          friendHint: "5 prinsip Rukun Negara. Jawapan B."
+        },
+        {
+          question: "Apakah nama Dewan Rendah dalam Parlimen Malaysia?",
+          options: { A: "Dewan Negara", B: "Dewan Rakyat", C: "Dewan Undangan", D: "Dewan Persekutuan" },
+          correct: "B",
+          friendHint: "Dewan Rakyat — ahli dipilih melalui pilihan raya. Jawapan B."
+        },
+        {
+          question: "Apakah ibu negara Malaysia?",
+          options: { A: "Putrajaya", B: "Shah Alam", C: "Kuala Lumpur", D: "Cyberjaya" },
+          correct: "C",
+          friendHint: "Kuala Lumpur ibu negara, Putrajaya pusat pentadbiran. Jawapan C."
+        }
+      ],
+      tier3: [
+        {
+          question: "Perkara 153 Perlembagaan Persekutuan memperuntukkan tentang apa?",
+          options: {
+            A: "Kewarganegaraan Malaysia",
+            B: "Kedudukan istimewa orang Melayu dan bumiputera Sabah & Sarawak",
+            C: "Kuasa Yang di-Pertuan Agong",
+            D: "Pembahagian kuasa Persekutuan dan Negeri"
+          },
+          correct: "B",
+          friendHint: "Perkara 153 — hak istimewa Melayu dan bumiputera. Jawapan B."
+        },
+        {
+          question: "Berapakah tempoh maksimum sesuatu Parlimen sebelum dibubarkan?",
+          options: { A: "3 tahun", B: "4 tahun", C: "5 tahun", D: "6 tahun" },
+          correct: "C",
+          friendHint: "Tempoh Parlimen 5 tahun. Jawapan C."
+        },
+        {
+          question: "Dalam Demokrasi Berparlimen Malaysia, siapakah yang melantik Perdana Menteri?",
+          options: {
+            A: "Rakyat melalui pilihan raya secara langsung",
+            B: "Majlis Raja-Raja",
+            C: "Yang di-Pertuan Agong dari ahli Dewan Rakyat yang mendapat kepercayaan majoriti",
+            D: "Ahli Dewan Negara melalui undian"
+          },
+          correct: "C",
+          friendHint: "Agong yang lantik, ikut majoriti Dewan Rakyat. Jawapan C."
+        },
+        {
+          question: "Apakah peristiwa penting yang berlaku pada 16 September 1963?",
+          options: {
+            A: "Kemerdekaan Tanah Melayu",
+            B: "Pembentukan Malaysia",
+            C: "Singapura keluar dari Malaysia",
+            D: "Peristiwa 13 Mei"
+          },
+          correct: "B",
+          friendHint: "16 September 1963 — pembentukan Malaysia. Jawapan B."
+        },
+        {
+          question: "Apakah jenis sistem ekonomi yang diamalkan Malaysia?",
+          options: {
+            A: "Ekonomi sosialis",
+            B: "Ekonomi campuran",
+            C: "Ekonomi perintah",
+            D: "Ekonomi bebas mutlak"
+          },
+          correct: "B",
+          friendHint: "Malaysia amal ekonomi campuran. Jawapan B."
+        }
+      ],
+      tier4: [
+        {
+          question: "Berapakah bilangan ahli Dewan Negara (Senat) di Parlimen Malaysia?",
+          options: { A: "56 orang", B: "70 orang", C: "222 orang", D: "26 orang" },
+          correct: "B",
+          friendHint: "Dewan Negara 70 ahli — 26 DUN, 44 dilantik Agong. Jawapan B."
+        },
+        {
+          question: "Manakah BUKAN unsur tradisi dalam Perlembagaan Persekutuan Malaysia?",
+          options: {
+            A: "Agama Islam sebagai agama Persekutuan",
+            B: "Bahasa Melayu sebagai bahasa kebangsaan",
+            C: "Pemisahan kuasa mutlak antara tiga cabang kerajaan",
+            D: "Pemerintahan beraja"
+          },
+          correct: "C",
+          friendHint: "Pemisahan kuasa BUKAN unsur tradisi. Jawapan C."
+        },
+        {
+          question: "Apakah tujuan utama Dasar Ekonomi Baru (DEB) 1971?",
+          options: {
+            A: "Membangunkan industri berat",
+            B: "Membasmi kemiskinan dan menyusun semula masyarakat",
+            C: "Meningkatkan eksport getah",
+            D: "Menarik pelabur asing sahaja"
+          },
+          correct: "B",
+          friendHint: "DEB ada 2 strategi — basmi kemiskinan dan susun semula masyarakat. Jawapan B."
+        },
+        {
+          question: "Siapakah Ketua Hakim Negara dalam sistem kehakiman Malaysia?",
+          options: {
+            A: "Ketua Mahkamah Tinggi Malaya",
+            B: "Ketua Mahkamah Rayuan",
+            C: "Ketua Mahkamah Persekutuan",
+            D: "Peguam Negara"
+          },
+          correct: "C",
+          friendHint: "Ketua Hakim Negara mengetuai Mahkamah Persekutuan. Jawapan C."
+        },
+        {
+          question: "Apakah dokumen yang menjadi asas pembentukan Malaysia pada 1963?",
+          options: {
+            A: "Perjanjian Persekutuan 1948",
+            B: "Perjanjian Malaysia (Malaysia Agreement 1963 / MA63)",
+            C: "Perlembagaan Merdeka 1957",
+            D: "Akta Imigresen 1959"
+          },
+          correct: "B",
+          friendHint: "MA63 — asas pembentukan Malaysia. Jawapan B."
+        }
+      ],
+      tier5: [
+        {
+          question: "Rukun Negara diisytiharkan secara rasmi pada tarikh manakah?",
+          options: {
+            A: "31 Ogos 1957",
+            B: "16 September 1963",
+            C: "31 Ogos 1970",
+            D: "13 Mei 1969"
+          },
+          correct: "C",
+          friendHint: "Selepas 13 Mei, pada Hari Kemerdekaan 1970. Jawapan C."
+        },
+        {
+          question: "Perkara 121(1A) Perlembagaan (pindaan 1988) memperuntukkan apa?",
+          options: {
+            A: "Bertindih dalam semua perkara berkaitan Islam",
+            B: "Mahkamah Sivil tiada bidang kuasa dalam perkara di bawah Mahkamah Syariah",
+            C: "Mahkamah Syariah tertakluk sepenuhnya kepada Mahkamah Sivil",
+            D: "Hanya terpakai untuk warganegara bukan Islam"
+          },
+          correct: "B",
+          friendHint: "Pindaan 1988 memisahkan bidang kuasa. Jawapan B."
+        },
+        {
+          question: "Apakah nama Suruhanjaya yang menggubal Perlembagaan Tanah Melayu 1957?",
+          options: {
+            A: "Suruhanjaya Cobbold",
+            B: "Suruhanjaya Reid",
+            C: "Suruhanjaya MacMichael",
+            D: "Suruhanjaya Hari Tua"
+          },
+          correct: "B",
+          friendHint: "Suruhanjaya Reid — diketuai Lord Reid. Jawapan B."
+        },
+        {
+          question: "Dalam pengasingan kuasa di Malaysia, badan manakah menggubal undang-undang?",
+          options: {
+            A: "Eksekutif",
+            B: "Kehakiman",
+            C: "Legislatif (Perundangan)",
+            D: "Suruhanjaya Pilihan Raya"
+          },
+          correct: "C",
+          friendHint: "Legislatif = Parlimen = gubal undang-undang. Jawapan C."
+        },
+        {
+          question: "Apakah perbezaan utama antara Mahkamah Persekutuan dan Mahkamah Rayuan?",
+          options: {
+            A: "Mahkamah Persekutuan adalah mahkamah tertinggi dan boleh mendengar rayuan dari Mahkamah Rayuan",
+            B: "Mahkamah Rayuan lebih tinggi daripada Mahkamah Persekutuan",
+            C: "Kedua-duanya mempunyai bidang kuasa yang sama",
+            D: "Mahkamah Persekutuan hanya untuk kes jenayah sahaja"
+          },
+          correct: "A",
+          friendHint: "Hierarki: Persekutuan > Rayuan > Tinggi. Jawapan A."
+        }
+      ]
+    };
+
+    const PRIZES = [100, 500, 2000, 8000, 16000, 64000, 125000, 250000, 500000, 1000000];
+    const CHECKPOINTS = [4, 9];
+
+    let state = {
+      currentQ: 0,
+      selected: null,
+      locked: false,
+      lifelines: { '5050': false, 'audience': false, 'friend': false },
+      eliminated: [],
+      questions: [],
+      muted: false,
+
+      timer: null,        // setInterval reference
+      timeLeft: 30,       // seconds remaining
+      timerPaused: false  // when lifeline modal is open
+    };
+
+    const TIME_PER_QUESTION = 30;
+    const TIMER_CIRCUMFERENCE = 175.93; // 2 * π * 28
+
+    // Auto-play background music when intro screen shows
+    window.addEventListener('click', function startBgOnce() {
+      const bg = document.getElementById('audio-bg');
+      if (bg && !state.muted) {
+        bg.volume = 0.5;
+        bg.play().catch(() => { });
+      }
+      window.removeEventListener('click', startBgOnce);
+    }, { once: true });
+
+    // ============ HELPERS ============
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Build 10-question game: 2 from each tier, shuffle answer positions too
+    function buildGameQuestions() {
+      const tierOrder = ['tier1', 'tier1', 'tier2', 'tier2', 'tier3', 'tier3', 'tier4', 'tier4', 'tier5', 'tier5'];
+      const picked = {};
+      Object.keys(QUESTION_POOL).forEach(t => {
+        picked[t] = shuffle(QUESTION_POOL[t]);
+      });
+      const counters = { tier1: 0, tier2: 0, tier3: 0, tier4: 0, tier5: 0 };
+      return tierOrder.map((t, idx) => {
+        const q = picked[t][counters[t]++];
+        // Shuffle answer letters
+        const letters = ['A', 'B', 'C', 'D'];
+        const shuffledOrder = shuffle(letters);
+        const newOptions = {};
+        let newCorrect = '';
+        letters.forEach((newLetter, i) => {
+          const oldLetter = shuffledOrder[i];
+          newOptions[newLetter] = q.options[oldLetter];
+          if (oldLetter === q.correct) newCorrect = newLetter;
+        });
+        return {
+          level: idx + 1,
+          prize: PRIZES[idx],
+          question: q.question,
+          options: newOptions,
+          correct: newCorrect,
+          friendHint: q.friendHint,
+          checkpoint: CHECKPOINTS.includes(idx)
+        };
+      });
+    }
+
+    function getGuaranteedPrize() {
+      let guaranteed = 0;
+      for (let i = 0; i < state.currentQ; i++) {
+        if (state.questions[i].checkpoint) guaranteed = state.questions[i].prize;
+      }
+      return guaranteed;
+    }
+
+    function getCurrentWinnings() {
+      return state.currentQ > 0 ? state.questions[state.currentQ - 1].prize : 0;
+    }
+
+    // ============ AUDIO ============
+    function playAudio(id) {
+      if (state.muted) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      try {
+        el.currentTime = 0;
+        el.play().catch(() => { }); // silently ignore (file may not exist)
+      } catch (e) { }
+    }
+
+    function stopAudio(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      try { el.pause(); el.currentTime = 0; } catch (e) { }
+    }
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      const btn = document.getElementById('muteBtn');
+      btn.textContent = state.muted ? '🔇 MUTED' : '🔊 SOUND';
+      document.querySelectorAll('audio').forEach(a => { a.muted = state.muted; });
+      if (state.muted) stopAudio('audio-bg');
+      else if (document.getElementById('intro').classList.contains('hidden')) {
+        playAudio('audio-bg');
+      }
+    }
+
+
+    // ============ TIMER ============
+    function startTimer() {
+      stopTimer();
+      state.timeLeft = TIME_PER_QUESTION;
+      state.timerPaused = false;
+      updateTimerDisplay();
+      document.getElementById('timerCircle').classList.remove('paused');
+      state.timer = setInterval(() => {
+        if (state.timerPaused) return;
+        state.timeLeft--;
+        updateTimerDisplay();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          timeUp();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function pauseTimer() {
+      state.timerPaused = true;
+      document.getElementById('timerCircle').classList.add('paused');
+    }
+
+    function resumeTimer() {
+      state.timerPaused = false;
+      document.getElementById('timerCircle').classList.remove('paused');
+    }
+
+    function updateTimerDisplay() {
+      const txt = document.getElementById('timerText');
+      const ring = document.getElementById('timerProgress');
+      txt.textContent = Math.max(0, state.timeLeft);
+      const offset = TIMER_CIRCUMFERENCE * (1 - state.timeLeft / TIME_PER_QUESTION);
+      ring.style.strokeDashoffset = offset;
+
+      // Color states
+      ring.classList.remove('warning', 'danger');
+      txt.classList.remove('warning', 'danger');
+      if (state.timeLeft <= 5) {
+        ring.classList.add('danger');
+        txt.classList.add('danger');
+      } else if (state.timeLeft <= 10) {
+        ring.classList.add('warning');
+        txt.classList.add('warning');
+      }
+    }
+
+    function timeUp() {
+      state.locked = true;
+      document.getElementById('confirmStrip').style.display = 'none';
+      const q = state.questions[state.currentQ];
+      document.getElementById('hostMsg').innerHTML = `⏰ <strong>TIME'S UP!</strong> The correct answer was ${q.correct}.`;
+
+      // Reveal correct answer
+      const correct = q.correct;
+      document.querySelectorAll('.option').forEach(el => {
+        el.disabled = true;
+        if (el.dataset.letter === correct) el.classList.add('correct');
+        if (state.selected && el.dataset.letter === state.selected && state.selected !== correct) {
+          el.classList.add('wrong');
+        }
+      });
+
+      setCamera('zoom-out');
+      showThinking(false);
+      playAudio('audio-wrong');
+      hostSpeak('Time\'s up! I\'m sorry.', 2500);
+      setTimeout(() => endGame('timeout'), 2800);
+    }
+
+
+    function setCamera(mode) {
+      const chars = document.getElementById('characters');
+      chars.classList.remove('zoom-contestant', 'zoom-host', 'zoom-out');
+      chars.classList.add(mode);
+    }
+
+    function showThinking(on) {
+      document.getElementById('contestant').classList.toggle('thinking', on);
+    }
+
+    function hostSpeak(text, durationMs = 2200) {
+      const host = document.getElementById('host');
+      const bubble = document.getElementById('speechBubble');
+      bubble.textContent = text;
+      bubble.classList.add('show');
+      host.classList.add('talking');
+      setTimeout(() => {
+        host.classList.remove('talking');
+        bubble.classList.remove('show');
+      }, durationMs);
+    }
+
+    // ============ INIT ============
+    function startGame() {
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('walkAwayBtn').style.display = 'none';
+      state = {
+        currentQ: 0,
+        selected: null,
+        locked: false,
+        lifelines: { '5050': false, 'audience': false, 'friend': false },
+        eliminated: [],
+        questions: buildGameQuestions(),
+        muted: state.muted
+      };
+      document.querySelectorAll('.lifeline').forEach(el => el.classList.remove('used'));
+      // FORCE STOP background music when game starts
+      const bg = document.getElementById('audio-bg');
+      if (bg) {
+        bg.pause();
+        bg.currentTime = 0;
+        bg.loop = false;
+      }
+      renderLadder();
+      renderQuestion();
+    }
+
+    function restartGame() {
+      document.getElementById('endScreen').classList.add('hidden');
+      startGame();
+    }
+
+    // ============ RENDER ============
+    function renderLadder() {
+      const ul = document.getElementById('ladder');
+      ul.innerHTML = '';
+      state.questions.forEach((q, i) => {
+        const li = document.createElement('li');
+        li.className = 'ladder-item';
+        if (q.checkpoint) li.classList.add('checkpoint');
+        if (i < state.currentQ) li.classList.add('passed');
+        if (i === state.currentQ) li.classList.add('active');
+        li.innerHTML = `<span class="ladder-step">${i + 1}</span><span class="ladder-amount">RM ${q.prize.toLocaleString()}</span>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function renderQuestion() {
+      const q = state.questions[state.currentQ];
+      document.getElementById('qLabel').textContent = `QUESTION ${q.level} — RM ${q.prize.toLocaleString()}`;
+      document.getElementById('qText').textContent = q.question;
+      document.getElementById('hostMsg').textContent = '';
+      document.getElementById('confirmStrip').style.display = 'none';
+
+      const optsEl = document.getElementById('options');
+      optsEl.innerHTML = '';
+      state.selected = null;
+      state.locked = false;
+      state.eliminated = [];
+
+      ['A', 'B', 'C', 'D'].forEach(letter => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.dataset.letter = letter;
+        btn.innerHTML = `<span class="option-letter">${letter}:</span><span>${q.options[letter]}</span>`;
+        btn.onclick = () => selectOption(letter);
+        optsEl.appendChild(btn);
+      });
+
+      document.getElementById('walkAwayBtn').style.display = state.currentQ > 0 ? 'block' : 'none';
+
+      // CAMERA: zoom to contestant, show thinking
+      setCamera('zoom-contestant');
+      setTimeout(() => showThinking(true), 400);
+      playAudio('audio-question');
+
+
+      // Start the 30s countdown
+      startTimer();
+
+      renderLadder();
+    }
+
+    // ============ ANSWER FLOW ============
+    function selectOption(letter) {
+      if (state.locked) return;
+      if (state.eliminated.includes(letter)) return;
+      state.selected = letter;
+      document.querySelectorAll('.option').forEach(el => {
+        el.classList.toggle('selected', el.dataset.letter === letter);
+      });
+      document.getElementById('confirmStrip').style.display = 'flex';
+
+      // CAMERA: switch to host, he asks "is that your final answer?"
+      showThinking(false);
+      setCamera('zoom-host');
+      setTimeout(() => {
+        hostSpeak('Is that your final answer?', 2200);
+      }, 300);
+
+      document.getElementById('hostMsg').textContent = `You picked ${letter}. Final answer?`;
+    }
+
+    function cancelSelection() {
+      state.selected = null;
+      document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+      document.getElementById('confirmStrip').style.display = 'none';
+      document.getElementById('hostMsg').textContent = '';
+      setCamera('zoom-contestant');
+      showThinking(true);
+    }
+
+    function lockAnswer() {
+      if (!state.selected) return;
+      state.locked = true;
+      document.getElementById('confirmStrip').style.display = 'none';
+      document.getElementById('hostMsg').textContent = '🔒 Locked in... Let\'s see...';
+
+      stopTimer();
+      setCamera('zoom-out');
+      showThinking(false);
+      playAudio('audio-final');
+
+      const q = state.questions[state.currentQ];
+      const correct = q.correct;
+
+      setTimeout(() => {
+        document.querySelectorAll('.option').forEach(el => {
+          el.disabled = true;
+          if (el.dataset.letter === correct) {
+            el.classList.add('correct');
+            el.classList.remove('selected');
+          } else if (el.dataset.letter === state.selected) {
+            el.classList.add('wrong');
+            el.classList.remove('selected');
+          }
+        });
+
+        setTimeout(() => {
+          if (state.selected === correct) {
+            document.getElementById('hostMsg').innerHTML = `🎉 <strong>CORRECT!</strong> You've won RM ${q.prize.toLocaleString()}!`;
+            playAudio('audio-correct');
+            hostSpeak('Correct! Well done!', 2000);
+            state.currentQ++;
+            if (state.currentQ >= state.questions.length) {
+              setTimeout(() => endGame('win'), 2000);
+            } else {
+              setTimeout(() => renderQuestion(), 2400);
+            }
+          } else {
+            document.getElementById('hostMsg').innerHTML = `❌ <strong>Wrong!</strong> The correct answer was ${correct}.`;
+            playAudio('audio-wrong');
+            hostSpeak('Oh no... wrong answer.', 2500);
+            setTimeout(() => endGame('lose'), 2800);
+          }
+        }, 1800);
+      }, 1500);
+    }
+
+    function walkAway() {
+      if (state.locked) return;
+      if (!confirm(`Walk away with RM ${getCurrentWinnings().toLocaleString()}?`)) return;
+      stopTimer();
+      endGame('walk');
+    }
+
+    function endGame(result) {
+      document.getElementById('walkAwayBtn').style.display = 'none';
+      stopTimer();
+      stopAudio('audio-bg');
+      setCamera('zoom-out');
+      showThinking(false);
+
+      const screen = document.getElementById('endScreen');
+      const title = document.getElementById('endTitle');
+      const msg = document.getElementById('endMessage');
+      const prize = document.getElementById('endPrize');
+      const stats = document.getElementById('endStats');
+
+      let amount = 0;
+      if (result === 'win') {
+        title.textContent = '🏆 MILLIONAIRE! 🏆';
+        msg.textContent = 'You answered every single question correctly!';
+        amount = PRIZES[PRIZES.length - 1];
+        stats.textContent = `You are the new Pengajian Am STPM Millionaire!`;
+        playAudio('audio-win');
+      } else if (result === 'walk') {
+        title.textContent = '💼 You Walked Away';
+        msg.textContent = 'A wise champion knows when to stop.';
+        amount = getCurrentWinnings();
+        stats.textContent = `You answered ${state.currentQ} of ${state.questions.length} questions correctly.`;
+      } else if (result === 'timeout') {
+        amount = getGuaranteedPrize();
+        title.textContent = '⏰ Time\'s Up!';
+        if (amount > 0) {
+          msg.textContent = `You ran out of time — but you cleared a safety net, so you keep your guaranteed prize.`;
+        } else {
+          msg.textContent = `You ran out of time — and you hadn't reached a safety net yet, so you leave with nothing.`;
+        }
+        stats.textContent = `You answered ${state.currentQ} of ${state.questions.length} questions correctly.`;
+      } else {
+        amount = getGuaranteedPrize();
+        title.textContent = 'Game Over';
+        if (amount > 0) {
+          msg.textContent = `Wrong answer — but you cleared a safety net, so you keep your guaranteed prize.`;
+        } else {
+          msg.textContent = `Wrong answer — and you hadn't reached a safety net yet, so you leave with nothing.`;
+        }
+        stats.textContent = `You answered ${state.currentQ} of ${state.questions.length} questions correctly.`;
+      }
+      prize.textContent = `RM ${amount.toLocaleString()}`;
+      screen.classList.remove('hidden');
+
+      // Save score via fetch (100 XP per correct answer, max 1000)
+      const finalScore = state.currentQ * 100;
+      const maxScore = state.questions.length * 100;
+      saveStudentScore(finalScore, maxScore);
+    }
+
+    function saveStudentScore(finalScore, maxScore) {
+      fetch('millionaire.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `action=save&score=${finalScore}&max_score=${maxScore}`
+      })
+      .then(res => res.json())
+      .then(data => {
+        console.log("Score saved:", data);
+      })
+      .catch(err => {
+        console.error("Error saving score:", err);
+      });
+    }
+
+    // ============ LIFELINES ============
+    function useLifeline(type) {
+      if (state.lifelines[type] || state.locked) return;
+      state.lifelines[type] = true;
+      document.getElementById(`lifeline-${type}`).classList.add('used');
+
+      const q = state.questions[state.currentQ];
+
+      if (type === '5050') {
+        const wrongs = ['A', 'B', 'C', 'D'].filter(l => l !== q.correct && !state.eliminated.includes(l));
+        const shuffled = wrongs.sort(() => Math.random() - 0.5).slice(0, 2);
+        shuffled.forEach(letter => {
+          state.eliminated.push(letter);
+          const el = document.querySelector(`.option[data-letter="${letter}"]`);
+          if (el) el.classList.add('eliminated');
+        });
+
+        showModal('50:50 ACTIVATED', `<p>Two incorrect answers have been eliminated. Choose between the remaining two.</p>`);
+      }
+
+      else if (type === 'audience') {
+        const correctVote = 78 + Math.floor(Math.random() * 14);
+        const others = ['A', 'B', 'C', 'D'].filter(l => l !== q.correct && !state.eliminated.includes(l));
+        let leftover = 100 - correctVote;
+        const votes = {};
+        votes[q.correct] = correctVote;
+        others.forEach((l, i) => {
+          if (i === others.length - 1) {
+            votes[l] = leftover;
+          } else {
+            const v = Math.floor(Math.random() * leftover * 0.7);
+            votes[l] = v;
+            leftover -= v;
+          }
+        });
+
+        let chartHtml = '<div class="audience-chart">';
+        ['A', 'B', 'C', 'D'].forEach(l => {
+          if (state.eliminated.includes(l)) return;
+          const pct = votes[l] || 0;
+          chartHtml += `
+          <div class="audience-bar-wrap">
+            <div class="audience-percent">${pct}%</div>
+            <div class="audience-bar" style="height: ${pct * 1.5}px;"></div>
+            <div class="audience-letter">${l}</div>
+          </div>`;
+        });
+        chartHtml += '</div><p style="margin-top:8px;">The audience has voted!</p>';
+
+        showModal('ASK THE AUDIENCE', chartHtml);
+      }
+
+      else if (type === 'friend') {
+        let timeLeft = 30;
+        showModal('PHONE A FRIEND', `
+        <p>You're calling your friend for help...</p>
+        <div class="friend-quote">${q.friendHint}</div>
+        <div class="timer" id="timerDisplay">⏱ ${timeLeft}s</div>
+      `);
+        const interval = setInterval(() => {
+          timeLeft--;
+          const t = document.getElementById('timerDisplay');
+          if (t) t.textContent = `⏱ ${timeLeft}s`;
+          if (timeLeft <= 0) {
+            clearInterval(interval);
+            if (t) t.textContent = '⏱ Time\'s up!';
+          }
+        }, 1000);
+      }
+    }
+
+    function showModal(title, body) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = body;
+      document.getElementById('modal').classList.remove('hidden');
+      pauseTimer(); // pause main timer while lifeline is being used
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      if (!state.locked) resumeTimer(); // resume only if question is still active
+    }
+  </script>
+</body>
+
+</html>
