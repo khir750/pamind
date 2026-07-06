@@ -13,7 +13,10 @@ $studentId = $_SESSION['user_id'];
 // -- Stats & Data Queries ----------------------------------------------
 $studentId = $_SESSION['user_id'];
 
-// 1. Enrolled Courses Count
+// 1. Streak (consecutive active days)
+$currentStreak = getStudentStreak($conn, $studentId);
+
+// 2. Enrolled Courses Count
 $r = $conn->query("SELECT COUNT(*) AS c FROM enrollment WHERE UserID = $studentId AND Status = 'active'");
 $enrolledCount = $r ? ($r->fetch_assoc()['c'] ?? 1) : 1;
 if ($enrolledCount == 0) $enrolledCount = 1;
@@ -349,67 +352,59 @@ body {
     gap: 16px;
 }
 .uni-card {
-    border-radius: 16px;
-    padding: 22px 20px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px;
     display: flex;
     align-items: center;
-    gap: 16px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    gap: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
     text-decoration: none;
     cursor: pointer;
-    border: none;
 }
 .uni-card:hover {
-    transform: translateY(-4px);
-}
-.uni-card-slate {
-    background: linear-gradient(135deg, #475569 0%, #64748b 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 10px 20px -6px rgba(71, 85, 105, 0.3);
-}
-.uni-card-blue {
-    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 10px 20px -6px rgba(59, 130, 246, 0.3);
-}
-.uni-card-indigo {
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 10px 20px -6px rgba(79, 70, 229, 0.3);
-}
-.uni-card-emerald {
-    background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 10px 20px -6px rgba(16, 185, 129, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.08);
 }
 
+/* ── Icon chips: each card has one coloured chip, card stays white ── */
 .uni-card-icon {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
+    color: #fff;
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
+}
+.icon-streak { background: linear-gradient(135deg,#f59e0b,#d97706); }
+.icon-blue   { background: linear-gradient(135deg,#1d4ed8,#2563eb); }
+.icon-slate  { background: linear-gradient(135deg,#475569,#334155); }
+.icon-gold   { background: linear-gradient(135deg,#f59e0b,#d97706); }
+
+/* Streak glow pulse on the flame chip */
+.icon-streak { animation: streak-pulse 2s ease-in-out infinite; }
+@keyframes streak-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.45); }
+    50%       { box-shadow: 0 0 0 7px rgba(245,158,11,0); }
 }
 
-.uni-card-info {
-    flex: 1;
-}
+.uni-card-info { flex: 1; }
 .uni-card-val {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 800;
-    color: #ffffff !important;
+    color: #0f172a;
     line-height: 1.2;
     margin-bottom: 2px;
 }
 .uni-card-lbl {
-    font-size: 13.5px;
+    font-size: 12.5px;
+    color: #64748b;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.85) !important;
 }
 
 /* ─── Two Column Grid Layout ─────────────── */
@@ -823,15 +818,7 @@ body {
             <div class="uni-banner-title">Selamat Datang Kembali, <?= htmlspecialchars(explode(' ', $_SESSION['user_name'] ?? 'Pelajar')[0]) ?>! 👋</div>
             <div class="uni-banner-sub">Hab Pembelajaran Pengajian Am Tinggi</div>
             
-            <div class="uni-progress-wrap">
-                <div class="uni-progress-label">
-                    <span>Kemajuan Sukatan Pelajaran</span>
-                    <span><?= $progressPct ?>% Selesai</span>
-                </div>
-                <div class="uni-progress-bar">
-                    <div class="uni-progress-fill"></div>
-                </div>
-            </div>
+
         </div>
         <div class="uni-banner-illustration">
             <i class="fas fa-graduation-cap"></i>
@@ -840,22 +827,19 @@ body {
 
     <!-- ═══ STAT CARDS ═══ -->
     <div class="uni-stats-grid">
-        <!-- Card 1: Enrolled Courses -->
-        <a href="notes.php" class="uni-card uni-card-slate">
-            <div class="uni-card-icon icon-blue"><i class="fas fa-book-bookmark"></i></div>
+
+        <!-- Card 1: Login Streak -->
+        <div class="uni-card">
+            <div class="uni-card-icon icon-streak"><i class="fas fa-fire"></i></div>
             <div class="uni-card-info">
-                <div class="uni-card-val"><?= $enrolledCount ?></div>
-                <div class="uni-card-lbl">Kursus Berdaftar</div>
+                <div class="uni-card-val"><?= $currentStreak ?></div>
+                <div class="uni-card-lbl">Hari Berturut-turut</div>
             </div>
-            <!-- Progress Circle -->
-            <div class="uni-card-progress" style="background: conic-gradient(rgba(255, 255, 255, 0.9) 0% <?= $progressPct ?>%, rgba(255, 255, 255, 0.25) <?= $progressPct ?>% 100%)">
-                <div class="uni-card-progress-inner slate-inner-bg"><?= $progressPct ?>%</div>
-            </div>
-        </a>
+        </div>
 
         <!-- Card 2: Pending Assignments -->
-        <a href="assignments.php" class="uni-card uni-card-blue">
-            <div class="uni-card-icon icon-orange"><i class="fas fa-hourglass-half"></i></div>
+        <a href="assignments.php" class="uni-card">
+            <div class="uni-card-icon icon-blue"><i class="fas fa-hourglass-half"></i></div>
             <div class="uni-card-info">
                 <div class="uni-card-val"><?= $pendingAssignmentsCount ?></div>
                 <div class="uni-card-lbl">Tugasan Menunggu</div>
@@ -863,26 +847,23 @@ body {
         </a>
 
         <!-- Card 3: Upcoming Tests -->
-        <a href="tests.php" class="uni-card uni-card-indigo">
-            <div class="uni-card-icon icon-indigo"><i class="fas fa-file-pen"></i></div>
+        <a href="tests.php" class="uni-card">
+            <div class="uni-card-icon icon-slate"><i class="fas fa-file-pen"></i></div>
             <div class="uni-card-info">
                 <div class="uni-card-val"><?= $upcomingTestsCount ?></div>
-                <div class="uni-card-lbl">Penilaian & Ujian</div>
+                <div class="uni-card-lbl">Penilaian &amp; Ujian</div>
             </div>
         </a>
 
         <!-- Card 4: Average Score -->
-        <a href="grades.php" class="uni-card uni-card-emerald">
-            <div class="uni-card-icon icon-teal"><i class="fas fa-award"></i></div>
+        <a href="grades.php" class="uni-card">
+            <div class="uni-card-icon icon-gold"><i class="fas fa-award"></i></div>
             <div class="uni-card-info">
                 <div class="uni-card-val"><?= $avgScore ?>%</div>
                 <div class="uni-card-lbl">Purata Markah</div>
             </div>
-            <!-- Progress Circle -->
-            <div class="uni-card-progress" style="background: conic-gradient(rgba(255, 255, 255, 0.9) 0% <?= $avgScore ?>%, rgba(255, 255, 255, 0.25) <?= $avgScore ?>% 100%)">
-                <div class="uni-card-progress-inner teal-inner-bg"><?= $avgScore ?>%</div>
-            </div>
         </a>
+
     </div>
 
     <!-- ═══ TWO COLUMN GRID ═══ -->
@@ -941,22 +922,7 @@ body {
                         $btnText = 'Mula Aktiviti';
                         $badgeText = 'Belum Cuba';
                         
-                        if ($g['GameID'] == 997) {
-                            $gLink = 'detective_evidence.php';
-                            $bannerImg = 'coin_banner.png';
-                            $btnText = 'Mula Siasatan';
-                            $badgeText = 'Sejarah';
-                        } elseif ($g['GameID'] == 998) {
-                            $gLink = 'constitution_defender.php';
-                            $bannerImg = 'gavel_banner.png';
-                            $btnText = 'Pertahankan';
-                            $badgeText = 'Perlembagaan';
-                        } elseif ($g['GameID'] == 999) {
-                            $gLink = 'bill_architect.php';
-                            $bannerImg = 'memory_banner.png';
-                            $btnText = 'Mula Menggubal';
-                            $badgeText = 'Undang-Undang';
-                        } elseif ($g['GameType'] === 'speedquiz' || $g['GameID'] == 1) {
+                        if ($g['GameType'] === 'speedquiz' || $g['GameID'] == 1) {
                             $gLink = 'bantah.php';
                             $bannerImg = 'gavel_banner.png';
                             $btnText = 'Sertai Perdebatan';

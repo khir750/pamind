@@ -37,8 +37,8 @@ if ($result->num_rows === 0) {
 $user = $result->fetch_assoc();
 $stmt->close();
 
-// Verify password (supports bcrypt hash or plain-text fallback for dev)
-$verified = password_verify($password, $user['Password']) || $password === $user['Password'];
+// Verify password (bcrypt only — no plaintext fallback)
+$verified = password_verify($password, $user['Password']);
 
 if (!$verified) {
     header('Location: ../login.php?error=Invalid+email+or+password&role=' . urlencode($role));

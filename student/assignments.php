@@ -83,276 +83,684 @@ foreach ($all as $a) {
 
 // Group assigned by period
 function groupByPeriod(array $list, int $now, int $endWeek, int $endNextWeek): array {
-    $groups = ['Minggu ini' => [], 'Minggu depan' => [], 'Akan datang' => [], 'Tiada tarikh akhir' => []];
+    $groups = ['Minggu Ini' => [], 'Minggu Depan' => [], 'Akan Datang' => [], 'Tiada Tarikh Akhir' => []];
     foreach ($list as $a) {
-        if (!$a['DueDate']) { $groups['Tiada tarikh akhir'][] = $a; continue; }
+        if (!$a['DueDate']) { $groups['Tiada Tarikh Akhir'][] = $a; continue; }
         $due = strtotime($a['DueDate']);
-        if ($due <= $endWeek) $groups['Minggu ini'][] = $a;
-        elseif ($due <= $endNextWeek) $groups['Minggu depan'][] = $a;
-        else $groups['Akan datang'][] = $a;
+        if ($due <= $endWeek) $groups['Minggu Ini'][] = $a;
+        elseif ($due <= $endNextWeek) $groups['Minggu Depan'][] = $a;
+        else $groups['Akan Datang'][] = $a;
     }
     return $groups;
 }
 
 $groups = groupByPeriod($assigned, $now, $endOfWeek, $endNextWeek);
 
+// Calculation for stats
+$totalCount = count($all);
+$doneCount = count($done);
+$completionRate = $totalCount > 0 ? round(($doneCount / $totalCount) * 100) : 0;
+
 $role='student'; $pageName='Tugasan'; $pageTitle='Tugasan';
-$activeMenu='Tugasan'; $accentColor='#0f172a';
-$accentGrad='linear-gradient(135deg,#1e293b,#0f172a)';
-$accentRgb='15,23,42';
-$menuItems  = [
-    'Pembelajaran' => [
-        ['label'=>'Papan Pemuka',    'icon'=>'fas fa-house',            'href'=>'dashboard.php'],
-        [
-            'label'=>'Aktiviti Pembelajaran', 'icon'=>'fas fa-chalkboard-teacher', 'href'=>'#',
-            'children' => [
-                ['label'=>'Nota Rujukan',        'href'=>'notes.php'],
-                ['label'=>'Video',        'href'=>'video.php'],
-                ['label'=>'Latihan Soalan',    'href'=>'questions.php'],
-                ['label'=>'Soalan Tahun Lepas',    'href'=>'pastyear.php'],
-            ]
-        ],
-        ['label'=>'Tugasan',  'icon'=>'fas fa-tasks',            'href'=>'assignments.php'],
-        ['label'=>'Forum Perbincangan',   'icon'=>'fas fa-comments',         'href'=>'discussion.php'],
-    ],
-    'Kemajuan' => [
-        ['label'=>'Keputusan & Gred',       'icon'=>'fas fa-chart-bar',        'href'=>'grades.php'],
-        ['label'=>'Ujian Pelajaran',  'icon'=>'fas fa-file-signature',   'href'=>'tests.php'],
-        ['label'=>'Permainan',        'icon'=>'fas fa-gamepad',          'href'=>'games.php'],
-    ],
-];
+$activeMenu='Tugasan'; $accentColor='#2563eb';
+$accentGrad='linear-gradient(135deg,#1e3a8a,#2563eb)';
+$accentRgb='37,99,235';
 
 include '../includes/layout_top.php';
 ?>
 <style>
-/* ─── Tab bar ─────────────────────────────────── */
-.asgn-tabs { display:flex; gap:0; border-bottom:2px solid #e2e8f0; margin-bottom:24px; }
+/* ─── Page Layout ────────────────────────────────────── */
+.asgn-layout {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+@media (max-width: 1024px) {
+    .asgn-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ─── Tabs styling ───────────────────────────────────── */
+.asgn-tabs-container {
+    background: #fff;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 24px;
+}
 .asgn-tab {
-  padding:11px 22px; font-size:13.5px; font-weight:600; color:#718096;
-  border:none; background:none; cursor:pointer; position:relative;
-  border-bottom:3px solid transparent; margin-bottom:-2px; transition:.15s;
-  text-decoration:none; display:flex; align-items:center; gap:8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all .2s ease;
 }
-.asgn-tab:hover { color:#0f172a; }
-.asgn-tab.active { color:#0f172a; border-bottom-color:#0f172a; font-weight:700; }
-.tab-count {
-  background:#e2e8f0; color:#334155;
-  font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px;
+.asgn-tab:hover {
+    color: #0f172a;
+    background: #f8fafc;
 }
-.tab-count.red { background:#fee2e2; color:#dc2626; }
-.tab-count.green { background:#d1fae5; color:#059669; }
+.asgn-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    box-shadow: 0 4px 12px rgba(37,99,235,.2);
+}
+.asgn-tab .tab-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-weight: 800;
+    background: #f1f5f9;
+    color: #475569;
+    transition: all .2s;
+}
+.asgn-tab.active .tab-badge {
+    background: rgba(255,255,255,.2);
+    color: #fff;
+}
+.tab-badge.red-badge { color: #ef4444; background: #fef2f2; }
+.asgn-tab.active .tab-badge.red-badge { background: rgba(255,255,255,.2); color: #fff; }
+.tab-badge.green-badge { color: #10b981; background: #ecfdf5; }
+.asgn-tab.active .tab-badge.green-badge { background: rgba(255,255,255,.2); color: #fff; }
 
-/* ─── Period header ───────────────────────────── */
+/* ─── Period Headers ────────────────────────────────── */
+.period-section {
+    margin-bottom: 28px;
+}
 .period-header {
-  display:flex; align-items:center; justify-content:space-between;
-  padding:10px 0; margin-bottom:4px; cursor:pointer; user-select:none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 12px;
+    cursor: pointer;
+    user-select: none;
 }
-.period-label { font-size:14px; font-weight:700; color:#1a202c; }
-.period-count { font-size:12.5px; color:#a0aec0; font-weight:600; }
-.period-chevron { font-size:12px; color:#a0aec0; transition:.2s; }
-.period-chevron.open { transform:rotate(180deg); }
-.period-divider { height:1px; background:#f1f5f9; margin-bottom:8px; }
+.period-label {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.period-label::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #2563eb;
+    border-radius: 50%;
+}
+.period-count {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 700;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 99px;
+}
+.period-chevron {
+    font-size: 11px;
+    color: #94a3b8;
+    transition: transform .2s ease;
+}
+.period-chevron.open {
+    transform: rotate(180deg);
+}
+.period-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin-bottom: 16px;
+}
 
-/* ─── Assignment row ──────────────────────────── */
-.asgn-row {
-  display:flex; align-items:center; gap:16px;
-  padding:14px 16px; border:1px solid #e2e8f0;
-  border-radius:10px; margin-bottom:8px; background:#fff;
-  cursor:pointer; transition:.18s;
-  box-shadow:0 1px 3px rgba(0,0,0,.04);
+/* ─── Grid layout inside periods ─────────────────────── */
+.asgn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
 }
-.asgn-row:hover { border-color:#cbd5e1; box-shadow:0 3px 12px rgba(15,23,42,.1); transform:translateY(-1px); }
-.asgn-icon {
-  width:40px; height:40px; border-radius:9px; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center; font-size:17px;
-  background:linear-gradient(135deg,#1e293b,#0f172a); color:#fff;
-}
-.asgn-info { flex:1; min-width:0; }
-.asgn-title { font-size:14px; font-weight:700; color:#1a202c; margin-bottom:2px; }
-.asgn-sub   { font-size:12px; color:#718096; }
-.asgn-due   { font-size:12px; font-weight:600; white-space:nowrap; }
-.due-ok   { color:#0f172a; }
-.due-soon { color:#d97706; }
-.due-late { color:#dc2626; }
-.due-none { color:#a0aec0; }
 
-/* ─── Modal overlay ───────────────────────────── */
+/* ─── Coursera-style Assignment Card ─────────────────── */
+.asgn-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all .2s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.asgn-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .08);
+}
+
+/* Card Header banner representation */
+.asgn-card-header {
+    height: 100px;
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+}
+.asgn-card-header.header-red    { background: linear-gradient(135deg, #fee2e2, #fca5a5); }
+.asgn-card-header.header-amber  { background: linear-gradient(135deg, #fffbeb, #fde68a); }
+.asgn-card-header.header-green  { background: linear-gradient(135deg, #ecfdf5, #a7f3d0); }
+.asgn-card-header.header-grey   { background: linear-gradient(135deg, #f8fafc, #e2e8f0); }
+
+.asgn-card-badge {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.badge-red    { background: #ef4444; color: #fff; }
+.badge-amber  { background: #d97706; color: #fff; }
+.badge-green  { background: #10b981; color: #fff; }
+.badge-grey   { background: #64748b; color: #fff; }
+
+.asgn-card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+.icon-red   { color: #ef4444; }
+.icon-amber { color: #d97706; }
+.icon-green { color: #10b981; }
+.icon-grey  { color: #64748b; }
+
+/* Card Body */
+.asgn-card-body {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.asgn-card-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.4;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    height: 40px; /* keep title height aligned */
+}
+.asgn-card-info-row {
+    font-size: 12px;
+    color: #64748b;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 10px;
+}
+.asgn-card-info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.asgn-card-info-item i {
+    width: 14px;
+    text-align: center;
+}
+
+/* Footer / Action row */
+.asgn-card-footer {
+    padding: 12px 16px;
+    border-top: 1px solid #f1f5f9;
+    background: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.asgn-footer-date {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+}
+.asgn-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2563eb;
+}
+
+/* ─── Right Sidebar ──────────────────────────────────── */
+.asgn-sidebar-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.02);
+}
+.asgn-sidebar-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.asgn-progress-container {
+    margin-bottom: 24px;
+}
+.asgn-progress-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 8px;
+}
+.asgn-progress-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.asgn-progress-fill {
+    height: 100%;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.asgn-stat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.asgn-stat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #475569;
+}
+.asgn-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.asgn-stat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+.dot-assigned { background: #3b82f6; }
+.dot-missing  { background: #ef4444; }
+.dot-done     { background: #10b981; }
+
+.asgn-stat-value {
+    color: #0f172a;
+    font-weight: 800;
+}
+
+/* ─── Empty state ────────────────────────────────────── */
+.empty-box {
+    text-align: center;
+    padding: 50px 24px;
+    background: #fff;
+    border: 2px dashed #e2e8f0;
+    border-radius: 16px;
+    grid-column: 1 / -1;
+}
+.empty-icon {
+    font-size: 40px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+}
+.empty-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+}
+.empty-desc {
+    font-size: 12.5px;
+    color: #64748b;
+    max-width: 280px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* ─── Modal styling ──────────────────────────────────── */
 .modal-overlay {
-  position:fixed; inset:0; background:rgba(0,0,0,.45);
-  display:none; align-items:center; justify-content:center; z-index:1000;
-  backdrop-filter:blur(3px);
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 10000;
 }
-.modal-overlay.open { display:flex; }
+.modal-overlay.open { display: flex; }
 .modal-box {
-  background:#fff; border-radius:14px; width:100%; max-width:560px;
-  padding:28px; box-shadow:0 20px 60px rgba(0,0,0,.2);
-  animation:slideUp .22s ease;
+    background: #fff; border-radius: 16px; width: 95%; max-width: 520px;
+    padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    position: relative;
+    max-height: 90vh; overflow-y: auto;
 }
-@keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-.modal-title { font-size:18px; font-weight:800; color:#1a202c; margin-bottom:6px; }
-.modal-meta  { font-size:12.5px; color:#718096; margin-bottom:16px; display:flex; gap:14px; flex-wrap:wrap; }
-.modal-desc  { font-size:13.5px; color:#4a5568; line-height:1.65; margin-bottom:18px; }
-.modal-divider { height:1px; background:#f1f5f9; margin:18px 0; }
-.upload-zone {
-  border:2px dashed #cbd5e1; border-radius:10px; padding:22px;
-  text-align:center; background:#f8fafc; transition:.15s; cursor:pointer;
-}
-.upload-zone:hover { border-color:#0f172a; background:#f1f5f9; }
-.upload-zone input[type=file] { display:none; }
-.upload-label { display:inline-flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:#0f172a; cursor:pointer; }
-.upload-chosen { font-size:12.5px; color:#4a5568; margin-top:8px; }
-.btn-submit {
-  width:100%; padding:13px; background:linear-gradient(135deg,#1e293b,#0f172a);
-  color:#fff; border:none; border-radius:9px; font-family:inherit;
-  font-size:14px; font-weight:700; cursor:pointer; margin-top:14px; transition:.2s;
-}
-.btn-submit:hover { opacity:.88; }
 .btn-close {
-  background:none; border:none; font-size:20px; color:#a0aec0;
-  cursor:pointer; float:right; line-height:1; margin-top:-4px;
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #f1f5f9; color: #64748b; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px; transition: .2s;
 }
+.btn-close:hover { background: #e2e8f0; color: #0f172a; }
+
+.modal-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 8px; padding-right: 32px; }
+.modal-meta { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; font-size: 12.5px; color: #64748b; }
+.modal-meta span { display: inline-flex; align-items: center; gap: 5px; }
+
+.modal-desc {
+    font-size: 13.5px; color: #334155; line-height: 1.6;
+    background: #f8fafc; padding: 14px; border-radius: 10px; margin-bottom: 18px;
+}
+.modal-dl-link {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+    background: #edf2f7; border-radius: 8px; color: #2d3748;
+    font-weight: 700; font-size: 12.5px; text-decoration: none; margin-bottom: 18px;
+    transition: background 0.15s;
+}
+.modal-dl-link:hover { background: #e2e8f0; }
+
+.upload-zone {
+    border: 2px dashed #cbd5e1; border-radius: 10px; padding: 20px;
+    text-align: center; background: #f8fafc; transition: .15s; cursor: pointer;
+}
+.upload-zone:hover { border-color: #2563eb; background: #f1f5f9; }
+.upload-zone input[type=file] { display: none; }
+.upload-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #0f172a; cursor: pointer; }
+.upload-chosen { font-size: 12px; color: #64748b; margin-top: 6px; }
+
+.btn-submit {
+    width: 100%; padding: 12px; background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff; border: none; border-radius: 10px; font-family: inherit;
+    font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 14px;
+    transition: .2s; box-shadow: 0 4px 12px rgba(37,99,235,.2);
+}
+.btn-submit:hover { transform: translateY(-1px); }
+
 .sub-box {
-  background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px;
-  padding:14px 16px; margin-bottom:14px;
+    background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px;
+    padding: 14px; margin-bottom: 14px;
 }
 .grade-box {
-  background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px 16px;
+    background: #fffbeb; border: 1px solid #fef3c7; border-radius: 10px;
+    padding: 14px; margin-bottom: 14px;
 }
 
-/* ─── Empty state ─────────────────────────────── */
-.empty-state { text-align:center; padding:60px 20px; color:#a0aec0; }
-.empty-state i { font-size:48px; opacity:.25; display:block; margin-bottom:16px; }
-.empty-state p { font-size:14px; font-weight:600; color:#718096; margin:0; }
-.empty-state span { font-size:13px; }
-
-/* ─── Done / Missing row variants ────────────── */
-.asgn-row.done-row  { border-left:4px solid #059669; }
-.asgn-row.miss-row  { border-left:4px solid #dc2626; }
-.status-chip {
-  font-size:11px; font-weight:800; padding:3px 10px; border-radius:99px; white-space:nowrap;
-}
-.chip-done    { background:#d1fae5; color:#059669; }
-.chip-missing { background:#fee2e2; color:#dc2626; }
-.chip-graded  { background:#fef9c3; color:#b45309; }
-
-.alert-ok  { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:18px; }
-.alert-err { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:18px; }
+/* ─── Alerts ────────────────────────────────────────── */
+.alert-ok  { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:20px; display:flex; align-items:center; gap:8px; font-weight: 700;}
+.alert-err { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:20px; display:flex; align-items:center; gap:8px; font-weight: 700;}
 </style>
 
 <?php if ($msg): ?><div class="alert-ok"><i class="fas fa-check-circle"></i> <?= $msg ?></div><?php endif; ?>
 <?php if ($err): ?><div class="alert-err"><i class="fas fa-exclamation-circle"></i> <?= $err ?></div><?php endif; ?>
 
-<!-- Tab bar -->
-<div class="asgn-tabs">
-  <a href="assignments.php?tab=assigned" class="asgn-tab <?= $activeTab==='assigned'?'active':'' ?>">
-    Tugasan Akan Datang
-    <?php if (count($assigned)>0): ?><span class="tab-count"><?= count($assigned) ?></span><?php endif; ?>
-  </a>
-  <a href="assignments.php?tab=missing" class="asgn-tab <?= $activeTab==='missing'?'active':'' ?>">
-    Ketinggalan
-    <?php if (count($missing)>0): ?><span class="tab-count red"><?= count($missing) ?></span><?php endif; ?>
-  </a>
-  <a href="assignments.php?tab=done" class="asgn-tab <?= $activeTab==='done'?'active':'' ?>">
-    Selesai
-    <?php if (count($done)>0): ?><span class="tab-count green"><?= count($done) ?></span><?php endif; ?>
-  </a>
-</div>
-
-<?php if ($activeTab === 'assigned'): ?>
-  <?php if (empty($assigned)): ?>
-    <div class="empty-state">
-      <i class="fas fa-clipboard-check"></i>
-      <p>Bagus, anda telah siap semuanya!</p>
-      <span>Tiada tugasan tertangguh buat masa ini.</span>
-    </div>
-  <?php else: ?>
-    <?php foreach ($groups as $label => $items):
-      if (empty($items)) continue;
-      $gid = strtolower(str_replace(' ','_',$label));
-    ?>
-    <div class="period-header" onclick="toggleGroup('<?= $gid ?>')">
-      <span class="period-label"><?= $label ?></span>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="period-count"><?= count($items) ?></span>
-        <i class="fas fa-chevron-up period-chevron open" id="chev_<?= $gid ?>"></i>
-      </div>
-    </div>
-    <div class="period-divider"></div>
-    <div id="grp_<?= $gid ?>">
-      <?php foreach ($items as $a):
-        $due = $a['DueDate'] ? strtotime($a['DueDate']) : null;
-        $daysLeft = $due ? ceil(($due - $now) / 86400) : null;
-        if ($daysLeft === null)       { $dueCls='due-none'; $dueStr='Tiada tarikh akhir'; }
-        elseif ($daysLeft <= 1)       { $dueCls='due-soon'; $dueStr='Esok, '.date('g:i A',$due); }
-        elseif ($daysLeft <= 3)       { $dueCls='due-soon'; $dueStr=date('D, j M',$due).' · '.date('g:i A',$due); }
-        else                           { $dueCls='due-ok';   $dueStr=date('j M, Y',$due); }
-      ?>
-      <div class="asgn-row" onclick="openModal(<?= $a['AssignmentID'] ?>)">
-        <div class="asgn-icon"><i class="fas fa-file-alt"></i></div>
-        <div class="asgn-info">
-          <div class="asgn-title"><?= htmlspecialchars($a['Title']) ?></div>
-          <div class="asgn-sub"><?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></div>
+<div class="asgn-layout">
+    
+    <!-- Left Column: Assignment Content -->
+    <div class="asgn-main">
+        
+        <!-- Tab bar -->
+        <div class="asgn-tabs-container">
+            <a href="assignments.php?tab=assigned" class="asgn-tab <?= $activeTab==='assigned'?'active':'' ?>">
+                Akan Datang
+                <span class="tab-badge"><?= count($assigned) ?></span>
+            </a>
+            <a href="assignments.php?tab=missing" class="asgn-tab <?= $activeTab==='missing'?'active':'' ?>">
+                Ketinggalan
+                <span class="tab-badge red-badge"><?= count($missing) ?></span>
+            </a>
+            <a href="assignments.php?tab=done" class="asgn-tab <?= $activeTab==='done'?'active':'' ?>">
+                Selesai
+                <span class="tab-badge green-badge"><?= count($done) ?></span>
+            </a>
         </div>
-        <div class="asgn-due <?= $dueCls ?>"><?= $dueStr ?></div>
-      </div>
-      <?php endforeach; ?>
-    </div>
-    <div style="margin-bottom:20px;"></div>
-    <?php endforeach; ?>
-  <?php endif; ?>
 
-<?php elseif ($activeTab === 'missing'): ?>
-  <?php if (empty($missing)): ?>
-    <div class="empty-state">
-      <i class="fas fa-check-double"></i>
-      <p>Tiada tugasan yang ketinggalan!</p>
-      <span>Teruskan usaha baik anda menyiapkan tugasan.</span>
-    </div>
-  <?php else: ?>
-    <?php foreach ($missing as $a): ?>
-    <div class="asgn-row miss-row" onclick="openModal(<?= $a['AssignmentID'] ?>)">
-      <div class="asgn-icon" style="background:linear-gradient(135deg,#b91c1c,#dc2626);">
-        <i class="fas fa-exclamation"></i>
-      </div>
-      <div class="asgn-info">
-        <div class="asgn-title"><?= htmlspecialchars($a['Title']) ?></div>
-        <div class="asgn-sub"><?= htmlspecialchars($a['InstructorName'] ?? 'Instructor') ?></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="due-late asgn-due">Ketinggalan: <?= $a['DueDate'] ? date('j M',strtotime($a['DueDate'])) : '' ?></span>
-        <span class="status-chip chip-missing">Ketinggalan</span>
-      </div>
-    </div>
-    <?php endforeach; ?>
-  <?php endif; ?>
+        <?php if ($activeTab === 'assigned'): ?>
+            <?php if (empty($assigned)): ?>
+                <div class="empty-box">
+                    <div class="empty-icon"><i class="fas fa-clipboard-check"></i></div>
+                    <div class="empty-title">Tiada Tugasan Akan Datang</div>
+                    <div class="empty-desc">Hebat! Anda telah menyelesaikan semua tugasan yang diberikan.</div>
+                </div>
+            <?php else: ?>
+                <?php foreach ($groups as $label => $items):
+                    if (empty($items)) continue;
+                    $gid = strtolower(str_replace(' ','_',$label));
+                ?>
+                <div class="period-section">
+                    <div class="period-header" onclick="toggleGroup('<?= $gid ?>')">
+                        <span class="period-label"><?= $label ?></span>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="period-count"><?= count($items) ?></span>
+                            <i class="fas fa-chevron-up period-chevron open" id="chev_<?= $gid ?>"></i>
+                        </div>
+                    </div>
+                    <div class="period-divider"></div>
+                    <div class="asgn-grid" id="grp_<?= $gid ?>">
+                        <?php foreach ($items as $a):
+                            $due = $a['DueDate'] ? strtotime($a['DueDate']) : null;
+                            $daysLeft = $due ? ceil(($due - $now) / 86400) : null;
+                            
+                            if ($daysLeft === null) { 
+                                $dueStr='Tiada tarikh akhir'; 
+                                $headerCls='header-grey'; 
+                                $iconCls='icon-grey';
+                                $pillText='Sedia';
+                                $pillCls='badge-grey';
+                            }
+                            elseif ($daysLeft <= 1) { 
+                                $dueStr='Esok, '.date('g:i A',$due); 
+                                $headerCls='header-red'; 
+                                $iconCls='icon-red';
+                                $pillText='Segera';
+                                $pillCls='badge-red';
+                            }
+                            elseif ($daysLeft <= 3) { 
+                                $dueStr=date('D, j M',$due).' · '.date('g:i A',$due); 
+                                $headerCls='header-amber'; 
+                                $iconCls='icon-amber';
+                                $pillText='Dekat';
+                                $pillCls='badge-amber';
+                            }
+                            else { 
+                                $dueStr=date('j M, Y',$due); 
+                                $headerCls='header-grey'; 
+                                $iconCls='icon-grey';
+                                $pillText='Baru';
+                                $pillCls='badge-grey';
+                            }
+                        ?>
+                        <div class="asgn-card" onclick="openModal(<?= $a['AssignmentID'] ?>)">
+                            <div class="asgn-card-header <?= $headerCls ?>">
+                                <div class="asgn-card-icon <?= $iconCls ?>"><i class="fas fa-file-invoice"></i></div>
+                                <span class="asgn-card-badge <?= $pillCls ?>"><?= $pillText ?></span>
+                            </div>
+                            <div class="asgn-card-body">
+                                <div class="asgn-card-title"><?= htmlspecialchars($a['Title']) ?></div>
+                                <div class="asgn-card-info-row">
+                                    <div class="asgn-card-info-item">
+                                        <i class="fas fa-user-tie"></i>
+                                        <span><?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></span>
+                                    </div>
+                                    <div class="asgn-card-info-item">
+                                        <i class="far fa-clock"></i>
+                                        <span><?= $dueStr ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="asgn-card-footer">
+                                <span class="asgn-footer-date">Tarikh Akhir</span>
+                                <span class="asgn-action-btn">Hantar <i class="fas fa-arrow-right"></i></span>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
 
-<?php elseif ($activeTab === 'done'): ?>
-  <?php if (empty($done)): ?>
-    <div class="empty-state">
-      <i class="fas fa-inbox"></i>
-      <p>Belum ada tugasan yang diselesaikan.</p>
-      <span>Hantar kerja anda untuk melihatnya di sini.</span>
-    </div>
-  <?php else: ?>
-    <?php foreach ($done as $a): $hasGrade = !empty($a['Grade']); ?>
-    <div class="asgn-row done-row" onclick="openModal(<?= $a['AssignmentID'] ?>)">
-      <div class="asgn-icon" style="background:linear-gradient(135deg,#047857,#059669);">
-        <i class="fas fa-check"></i>
-      </div>
-      <div class="asgn-info">
-        <div class="asgn-title"><?= htmlspecialchars($a['Title']) ?></div>
-        <div class="asgn-sub">Dihantar <?= date('j M, Y', strtotime($a['SubmittedDate'])) ?></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <?php if ($hasGrade): ?>
-        <span class="status-chip chip-graded"><i class="fas fa-star"></i> <?= htmlspecialchars($a['Grade']) ?></span>
+        <?php elseif ($activeTab === 'missing'): ?>
+            <?php if (empty($missing)): ?>
+                <div class="empty-box">
+                    <div class="empty-icon"><i class="fas fa-check-double"></i></div>
+                    <div class="empty-title">Tiada Tugasan Ketinggalan</div>
+                    <div class="empty-desc">Terbaik! Anda tidak mempunyai sebarang tugasan yang terlepas.</div>
+                </div>
+            <?php else: ?>
+                <div class="asgn-grid">
+                    <?php foreach ($missing as $a): ?>
+                    <div class="asgn-card" onclick="openModal(<?= $a['AssignmentID'] ?>)">
+                        <div class="asgn-card-header header-red">
+                            <div class="asgn-card-icon icon-red"><i class="fas fa-exclamation-triangle"></i></div>
+                            <span class="asgn-card-badge badge-red">Lewat</span>
+                        </div>
+                        <div class="asgn-card-body">
+                            <div class="asgn-card-title"><?= htmlspecialchars($a['Title']) ?></div>
+                            <div class="asgn-card-info-row">
+                                <div class="asgn-card-info-item">
+                                    <i class="fas fa-user-tie"></i>
+                                    <span><?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></span>
+                                </div>
+                                <div class="asgn-card-info-item">
+                                    <i class="far fa-clock"></i>
+                                    <span style="color: #ef4444;">Tamat <?= $a['DueDate'] ? date('j M',strtotime($a['DueDate'])) : '' ?></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="asgn-card-footer">
+                            <span class="asgn-footer-date" style="color: #ef4444;">Terlepas</span>
+                            <span class="asgn-action-btn" style="color: #ef4444;">Hantar Lewat <i class="fas fa-arrow-right"></i></span>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+        <?php elseif ($activeTab === 'done'): ?>
+            <?php if (empty($done)): ?>
+                <div class="empty-box">
+                    <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+                    <div class="empty-title">Tiada Tugasan Selesai</div>
+                    <div class="empty-desc">Hantar kerja anda untuk melihatnya di sini.</div>
+                </div>
+            <?php else: ?>
+                <div class="asgn-grid">
+                    <?php foreach ($done as $a): $hasGrade = !empty($a['Grade']); ?>
+                    <div class="asgn-card" onclick="openModal(<?= $a['AssignmentID'] ?>)">
+                        <div class="asgn-card-header header-green">
+                            <div class="asgn-card-icon icon-green"><i class="fas fa-check-circle"></i></div>
+                            <?php if ($hasGrade): ?>
+                                <span class="asgn-card-badge badge-green"><?= htmlspecialchars($a['Grade']) ?></span>
+                            <?php else: ?>
+                                <span class="asgn-card-badge badge-green">Hantar</span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="asgn-card-body">
+                            <div class="asgn-card-title"><?= htmlspecialchars($a['Title']) ?></div>
+                            <div class="asgn-card-info-row">
+                                <div class="asgn-card-info-item">
+                                    <i class="fas fa-user-tie"></i>
+                                    <span><?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></span>
+                                </div>
+                                <div class="asgn-card-info-item">
+                                    <i class="fas fa-calendar-check"></i>
+                                    <span style="color: #10b981;">Dihantar: <?= date('j M', strtotime($a['SubmittedDate'])) ?></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="asgn-card-footer">
+                            <span class="asgn-footer-date" style="color: #10b981;">Selesai</span>
+                            <span class="asgn-action-btn" style="color: #10b981;">Lihat Kerja <i class="fas fa-arrow-right"></i></span>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
-        <span class="status-chip chip-done">Dihantar</span>
-      </div>
+        
     </div>
-    <?php endforeach; ?>
-  <?php endif; ?>
-<?php endif; ?>
+
+    <!-- Right Column: Summary Panel -->
+    <div class="asgn-sidebar">
+        <div class="asgn-sidebar-card">
+            <div class="asgn-sidebar-title">
+                <i class="fas fa-chart-pie" style="color: #2563eb;"></i> Ringkasan Tugasan
+            </div>
+            
+            <div class="asgn-progress-container">
+                <div class="asgn-progress-text">
+                    <span>Kadar Penyelesaian</span>
+                    <span><?= $completionRate ?>%</span>
+                </div>
+                <div class="asgn-progress-bar">
+                    <div class="asgn-progress-fill" style="width: <?= $completionRate ?>%;"></div>
+                </div>
+            </div>
+
+            <div class="asgn-stat-list">
+                <div class="asgn-stat-item">
+                    <span class="asgn-stat-label">
+                        <span class="asgn-stat-dot dot-assigned"></span>
+                        Akan Datang
+                    </span>
+                    <span class="asgn-stat-value"><?= count($assigned) ?></span>
+                </div>
+                <div class="asgn-stat-item">
+                    <span class="asgn-stat-label">
+                        <span class="asgn-stat-dot dot-missing"></span>
+                        Ketinggalan
+                    </span>
+                    <span class="asgn-stat-value" style="color: #ef4444;"><?= count($missing) ?></span>
+                </div>
+                <div class="asgn-stat-item">
+                    <span class="asgn-stat-label">
+                        <span class="asgn-stat-dot dot-done"></span>
+                        Selesai
+                    </span>
+                    <span class="asgn-stat-value" style="color: #10b981;"><?= count($done) ?></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
 
 <!-- ─── Assignment Detail Modal ─────────────────────── -->
 <?php foreach ($all as $a):
@@ -366,7 +774,7 @@ include '../includes/layout_top.php';
     <button class="btn-close" onclick="closeModal(<?= $a['AssignmentID'] ?>)">&times;</button>
     <div class="modal-title"><?= htmlspecialchars($a['Title']) ?></div>
     <div class="modal-meta">
-      <span><i class="fas fa-user-tie" style="color:#0f172a;"></i> <?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></span>
+      <span><i class="fas fa-user-tie" style="color:#2563eb;"></i> <?= htmlspecialchars($a['InstructorName'] ?? 'Pengajar') ?></span>
       <?php if ($a['DueDate']): ?>
       <span style="color:<?= $duePassed&&!$submitted?'#dc2626':'#718096' ?>">
         <i class="fas fa-clock"></i> <?= date('D, j M, Y · g:i A', strtotime($a['DueDate'])) ?>
@@ -380,17 +788,14 @@ include '../includes/layout_top.php';
     <?php endif; ?>
 
     <?php if ($a['FilePath']): ?>
-    <a href="../<?= htmlspecialchars($a['FilePath']) ?>" target="_blank"
-       style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:7px;color:#0f172a;font-weight:700;font-size:13px;text-decoration:none;margin-bottom:16px;">
+    <a href="../<?= htmlspecialchars($a['FilePath']) ?>" target="_blank" class="modal-dl-link">
       <i class="fas fa-download"></i> Muat Turun Fail Tugasan
     </a>
     <?php endif; ?>
 
-    <div class="modal-divider"></div>
-
     <?php if ($submitted): ?>
       <div class="sub-box">
-        <div style="font-weight:700;color:#166534;font-size:13px;margin-bottom:6px;"><i class="fas fa-check-circle"></i> Dihantar</div>
+        <div style="font-weight:700;color:#065f46;font-size:13px;margin-bottom:6px;"><i class="fas fa-check-circle"></i> Dihantar</div>
         <div style="font-size:12.5px;color:#4a5568;">
           <?= date('j M, Y · g:i A', strtotime($a['SubmittedDate'])) ?>
           <?php if ($isLate): ?> <span style="color:#dc2626;font-weight:700;">— Lewat</span><?php endif; ?>
@@ -414,13 +819,13 @@ include '../includes/layout_top.php';
       <form method="POST" enctype="multipart/form-data" id="form_<?= $a['AssignmentID'] ?>">
         <input type="hidden" name="action" value="submit_assignment"/>
         <input type="hidden" name="assignment_id" value="<?= $a['AssignmentID'] ?>"/>
-        <div class="upload-zone" onclick="document.getElementById('f<?= $a['AssignmentID'] ?>').click()" style="border-color:#cbd5e1; background:#f8fafc;">
+        <div class="upload-zone" onclick="document.getElementById('f<?= $a['AssignmentID'] ?>').click()">
           <input type="file" id="f<?= $a['AssignmentID'] ?>" name="file"
                  onchange="showFile(this,'lbl<?= $a['AssignmentID'] ?>')"/>
-          <label class="upload-label" style="color:#0f172a;"><i class="fas fa-cloud-upload-alt"></i> Pilih fail untuk dihantar semula</label>
+          <label class="upload-label"><i class="fas fa-cloud-upload-alt" style="color: #2563eb;"></i> Pilih fail untuk dihantar semula</label>
           <div class="upload-chosen" id="lbl<?= $a['AssignmentID'] ?>">PDF, DOC, atau imej</div>
         </div>
-        <button type="submit" class="btn-submit" style="background:linear-gradient(135deg,#1e293b,#0f172a);"><i class="fas fa-rotate-right"></i> Hantar Semula</button>
+        <button type="submit" class="btn-submit"><i class="fas fa-rotate-right"></i> Hantar Semula</button>
       </form>
       <?php endif; ?>
 
@@ -428,14 +833,14 @@ include '../includes/layout_top.php';
       <form method="POST" enctype="multipart/form-data" id="form_<?= $a['AssignmentID'] ?>">
         <input type="hidden" name="action" value="submit_assignment"/>
         <input type="hidden" name="assignment_id" value="<?= $a['AssignmentID'] ?>"/>
-        <div style="font-size:13px;font-weight:700;color:#1a202c;margin-bottom:10px;">Muat Naik Kerja Anda</div>
-        <div class="upload-zone" onclick="document.getElementById('f<?= $a['AssignmentID'] ?>').click()" style="border-color:#cbd5e1; background:#f8fafc;">
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:10px;">Muat Naik Kerja Anda</div>
+        <div class="upload-zone" onclick="document.getElementById('f<?= $a['AssignmentID'] ?>').click()">
           <input type="file" id="f<?= $a['AssignmentID'] ?>" name="file" required
                  onchange="showFile(this,'lbl<?= $a['AssignmentID'] ?>')"/>
-          <label class="upload-label" style="color:#0f172a;"><i class="fas fa-cloud-upload-alt"></i> Pilih fail untuk dihantar</label>
+          <label class="upload-label"><i class="fas fa-cloud-upload-alt" style="color: #2563eb;"></i> Pilih fail untuk dihantar</label>
           <div class="upload-chosen" id="lbl<?= $a['AssignmentID'] ?>">PDF, DOC, imej — max 10MB</div>
         </div>
-        <button type="submit" class="btn-submit" style="background:linear-gradient(135deg,#1e293b,#0f172a);"><i class="fas fa-paper-plane"></i> Hantar Tugasan</button>
+        <button type="submit" class="btn-submit"><i class="fas fa-paper-plane"></i> Hantar Tugasan</button>
       </form>
     <?php endif; ?>
   </div>

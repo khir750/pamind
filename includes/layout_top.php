@@ -180,7 +180,7 @@ if (!function_exists('getFormattedTime')) {
   --sidebar-bg2:   #1e293b;
   --sidebar-border:#1e293b;
   --sidebar-hover: rgba(255,255,255,.06);
-  --sidebar-active:rgba(255,255,255,.10);
+  --sidebar-active:rgba(255,255,255,.15);
 
   /* Page background */
   --bg:            #f0f4f8;
